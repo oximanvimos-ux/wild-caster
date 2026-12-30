@@ -161023,18 +161023,19 @@ const REGLAGES = {
     lent:     { vie: 60,  vitesse: 2.4, degats: 12, xp: 3, taille: 1.9, rayon: 0.75 },
     tireur:   { vie: 26,  vitesse: 3.4, degats: 5,  xp: 2, taille: 1.6, rayon: 0.55,
                 distance: 11, cadence: 2.6, vitesseTir: 9, degatsTir: 8, ralentissement: 1.6 },
-    elite:    { vie: 320, vitesse: 4.2, degats: 16, xp: 25, taille: 3.0, rayon: 0.95 },
+    // Élites et mini-boss : bien plus rapides que les mobs rapides de la horde (5.6 x 1.25 x 1.25)
+    elite:    { vie: 320, vitesse: 8.75, degats: 16, xp: 25, taille: 3.0, rayon: 0.95 },
     // Gardien des autels d'événement : plus costaud et plus rapide que les mobs normaux
     gardien:  { vie: 260, vitesse: 6.5, degats: 14, xp: 20, taille: 2.6, rayon: 0.9 },
     // Tom transformé en loup-garou : bien plus rapide que les autres, et deux fois plus costaud qu'une élite
     loup:     { vie: 700, vitesse: 8.6, degats: 18, xp: 60, taille: 2.9, rayon: 0.95, elanApresMorsure: 0.3 },
-    miniBoss: { vie: 1400, vitesse: 3.6, degats: 22, xp: 120, taille: 4.2, rayon: 1.6,
+    miniBoss: { vie: 1400, vitesse: 8.75, charge: 1.4, degats: 22, xp: 120, taille: 4.2, rayon: 1.6,
                 cadenceTir: 4.2, nombreTirs: 12, cadenceCharge: 7 },
     boss:     { vie: 5500, vitesse: 3.4, degats: 30, xp: 0, taille: 5.8, rayon: 2.2,
                 cadenceTir: 3.2, nombreTirs: 18, cadenceCharge: 6, cadenceInvocation: 9 },
     cadenceAttaque: 0.8,         // délai entre deux coups d'un même ennemi
-    // Plus il y a de mobs vivants sur la carte, plus ils courent vite (sauf les boss)
-    horde: { tranche: 50, vitesse: 0.05 },    // +5 % de vitesse par tranche de 50 présents
+    // Plus il y a de mobs vivants sur la carte, plus ils courent vite (sauf le loup-garou)
+    horde: { tranche: 50, vitesse: 0.15, chefs: 0.05 },    // par tranche de 50 présents : +15 % de vitesse, et +5 % de plus (20 %) pour les boss et les élites
     // Un ennemi coincé contre un obstacle saute par-dessus : délai avant le bond (s), temps entre deux bonds, longueur et hauteurs
     saut: { delai: 0.45, recharge: 0.8, portee: 14, hauteur: 1.5, hauteurMaxi: 3.5 },
     vieParMinute: 0.18,          // +18 % de vie par minute écoulée
@@ -161140,7 +161141,7 @@ const REGLAGES = {
       petitsMonstres: false,  // true = le boss invoque aussi des petits monstres dans sa salle
       score: 5,               // points gagnés sur la carte x5
       elitesDebut: 2, renfort: 3, elites: 8,       // 2 élites à l'arrivée, puis une toutes les 3 s, 8 au plus en même temps
-      elitesVitesse: 3.6, elitesVie: 2, elitesDegats: 1.5,   // multiplicateurs
+      elitesVitesse: 1.728, elitesVie: 2, elitesDegats: 1.5,   // multiplicateurs
       elitesButin: 24,       // au-delà de 24, une élite ne donne plus ni points, ni or, ni coffre (seulement de l'XP)
       echelleSalle: 1.8,      // taille de la salle (1 = 24 m de large)
       attente: 3, fin: 6,     // secondes avant le retour au portail, puis avant l'écran de victoire
@@ -178331,10 +178332,10 @@ class Ennemis {
     return e;
   }
 
-  // Bonus de vitesse des mobs selon le nombre d'ennemis vivants (0.05 = +5 %)
-  bonusHorde() {
+  // Bonus de vitesse selon le nombre d'ennemis vivants (0.15 = +15 %) ; chef = boss ou élite
+  bonusHorde(chef = false) {
     const H = REGLAGES.ennemis.horde;
-    return Math.floor(this.liste.length / H.tranche) * H.vitesse;
+    return Math.floor(this.liste.length / H.tranche) * (H.vitesse + (chef ? H.chefs : 0));
   }
 
   // ------------------------------------------------------------------ requêtes
@@ -178368,7 +178369,7 @@ class Ennemis {
   maj(dt, temps) {
     const j = this.jeu, p = j.joueur, carte = j.carte, fx = j.effets, combat = j.combat;
     const cfgE = REGLAGES.ennemis;
-    const multHorde = 1 + this.bonusHorde();
+    const multHorde = 1 + this.bonusHorde(), multChefs = 1 + this.bonusHorde(true);
     this.grille.vider();
     for (const e of this.liste) this.grille.ajouter(e);
 
@@ -178415,7 +178416,7 @@ class Ennemis {
         continue;
       }
 
-      let mx = 0, mz = 0, vit = e.boss || e.loup ? e.vitesse : e.vitesse * multHorde;
+      let mx = 0, mz = 0, vit = e.loup ? e.vitesse : e.vitesse * (e.boss || e.elite ? multChefs : multHorde);
       if (e.loup && e.cdAttaque > 0) vit *= e.cfg.elanApresMorsure;      // il reprend son élan après une morsure
       if (e.boss) {
         const r = this.iaBoss(e, dt, dx, dz, d);
@@ -178548,7 +178549,7 @@ class Ennemis {
     if (e.etat === 'charge') {
       if (Math.random() < dt * 50) fx.emettre(e.x, e.y + 0.5, e.z, -e.cx * 4, 1.5, -e.cz * 4, 0.5, 0.5, 'violet', 0, 1);
       if (e.tEtat <= 0) { e.etat = 'marche'; e.tCharge = c.cadenceCharge * (0.8 + Math.random() * 0.4); }
-      return { x: e.cx, z: e.cz, vitesse: 3.4 };
+      return { x: e.cx, z: e.cz, vitesse: c.charge || 3.4 };
     }
     e.tCharge -= dt; e.tTir -= dt; e.tInvoc -= dt;
     if (e.tCharge <= 0 && d < 30) {
@@ -182279,6 +182280,15 @@ __defs["src/donnees/nouveautes.js"] = function (__e) {
 const { EXTERNE } = __req("src/classement.js");
 
 const NOUVEAUTES = [
+  {
+    id: '35', date: '30 décembre 2026', titre: 'La horde s\'emballe',
+    lignes: [
+      'Tous les 50 monstres présents, ils courent 15 % plus vite, au lieu de 5 %.',
+      'Les boss et les élites gagnent 20 % à chaque palier.',
+      'Sur la carte, les élites et les mini-boss courent maintenant plus de 50 % plus vite que la horde.',
+      'Le bonus s\'affiche à côté du compteur de monstres : fais le ménage avant d\'être débordé !',
+    ],
+  },
   {
     id: '34', date: '30 décembre 2026', titre: 'Plus rien ne les arrête',
     lignes: [
