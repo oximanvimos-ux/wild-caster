@@ -175836,7 +175836,8 @@ const ARMES = {
   tornade: {
     nom: 'Tornade', element: 'vent', mage: 'varek', place: 'torrent',
     texte: 'Une mini-tornade aspire les ennemis, les lacère, puis se disperse en les repoussant.',
-    base: { degats: 9, intervalle: 0.2, duree: 2.6, recharge: 5, vitesse: 4, rayon: 2.7, aspiration: 16, degatsFin: 30, recul: 13 },
+    base: { degats: 9, intervalle: 0.2, duree: 2.6, recharge: 5, vitesse: 4, rayon: 2.7, degatsFin: 30, recul: 26,
+      aspiration: 34, emprise: 22 },   // force qui attire vers le centre, et freinage de la marche des ennemis pris dedans
     effets: [20, 40, 60, 80].map((k) => ({ texte: `Tornade ${k} % plus large.`, rayon: 2.7 * (1 + k / 100) })),
   },
   roche: {
@@ -175870,6 +175871,7 @@ __defs["src/donnees/runes.js"] = function (__e) {
 //  « bonus » : ce que donne la rune la première fois, par stat (voir donnees/stats.js).
 //  « ajout » : ce que chaque fois suivante ajoute.
 //  « elan » : l'ajout grandit de cette part à chaque fois (0,1 = 10 %) : la rune s'emballe.
+//  « total » : les bonus multiplient la stat finale au lieu de s'ajouter aux autres bonus.
 //  « legendaire » : ne se trouve que dans l'emplacement légendaire (REGLAGES.legendaire).
 //  Le texte affiché est écrit tout seul à partir de ces bonus.
 //  Ajouter une rune : une fiche ici et une icône dans assets/icones (outils/icones-runes).
@@ -175892,7 +175894,7 @@ const RUNES = {
   moisson:   { nom: 'Moisson', bonus: { moisson: 0.10 }, ajout: { moisson: 0.05 } },
   echo:      { nom: 'Écho', legendaire: true, bonus: { echo: 0.10 }, ajout: { echo: 0.02 } },
   execution: { nom: 'Exécution', legendaire: true, bonus: { execution: 0.10 }, ajout: { execution: 0.02 } },
-  pacte:     { nom: 'Pacte', legendaire: true, bonus: { degats: 0.50, vieMax: -0.30 }, ajout: { degats: 0.04, vieMax: 0 } },
+  pacte:     { nom: 'Pacte', legendaire: true, total: true, bonus: { degats: 0.50, vieMax: -0.30 }, ajout: { degats: 0.04, vieMax: 0 } },
 };
 
 // Bonus total d'une rune au niveau n
@@ -176303,7 +176305,7 @@ const degatsAffiches = (id, niveau, mult) => nombre(Math.round(CATALOGUE[id].bas
 function description(id, n = 1, rang = 1, mult = 1) {
   const d = CATALOGUE[id];
   if (d.categorie === 'objet') return d.texte(n, d);
-  if (d.categorie === 'rune') return Object.entries(bonusRune(d, n)).map(([stat, v]) => STATS[stat].texte(v)).join(', ') + '.';
+  if (d.categorie === 'rune') return Object.entries(bonusRune(d, n)).map(([stat, v]) => STATS[stat].texte(v)).join(', ') + (d.total ? ' (sur ton total, tous bonus compris).' : '.');
   const c = configArme(id, rang);
   const cadence = (c.intervalle ? ` toutes les ${nombre(c.intervalle)}\u00a0s` : '') + (c.recharge ? `, recharge ${nombre(c.recharge)}\u00a0s` : '');
   return [d.texte, ...(rang > 1 ? [d.effets[rang - 2].texte] : []), `${degatsAffiches(id, n, mult)} dégâts${cadence}.`].join(' ');
@@ -178888,16 +178890,16 @@ __e.Ramassables = Ramassables;
 __defs["src/stats.js"] = function (__e) {
 // Calcul des stats du joueur : LE SEUL endroit où les bonus sont réunis.
 // Les bonus d'une même stat s'additionnent, puis s'appliquent une seule fois :
-//   valeur = (base + ajouts fixes) x (1 + somme des bonus)
+//   valeur = (base + ajouts fixes) x (1 + somme des bonus) x bonus « total » (rune Pacte)
 const { REGLAGES } = __req("src/reglages.js");
 const { STATS } = __req("src/donnees/stats.js");
 const { bonusRune } = __req("src/donnees/runes.js");
 const { valeurObjet } = __req("src/donnees/objets.js");
 const { puissanceArme, multNiveau } = __req("src/catalogue.js");
 
-// Réunit tous les bonus actifs : { somme: { stat: % }, ajouts: { stat: valeur } }
+// Réunit tous les bonus actifs : { somme: { stat: % }, ajouts: { stat: valeur }, totaux: { stat: multiplicateur } }
 function reunirBonus(jeu) {
-  const somme = {}, ajouts = {};
+  const somme = {}, ajouts = {}, totaux = {};
   const ajouter = (bonus, n = 1) => {
     if (n) for (const [stat, v] of Object.entries(bonus)) {
       const cible = STATS[stat].fixe ? ajouts : somme;
@@ -178905,7 +178907,11 @@ function reunirBonus(jeu) {
     }
   };
   // Runes majeures
-  for (const r of jeu.inventaire.toutesRunes()) ajouter(bonusRune(r.def, r.niveau));
+  for (const r of jeu.inventaire.toutesRunes()) {
+    const bonus = bonusRune(r.def, r.niveau);
+    if (r.def.total) for (const [stat, v] of Object.entries(bonus)) totaux[stat] = (totaux[stat] || 1) * (1 + v);
+    else ajouter(bonus);
+  }
   // Objets (permanents, puis effets en cours : piment, café)
   for (const { def, n, actif } of jeu.objets.actifs()) {
     if (def.bonus) ajouter(def.bonus, n);
@@ -178924,12 +178930,12 @@ function reunirBonus(jeu) {
   ajouter({ degats: REGLAGES.progressionCartes.degatsJoueur }, jeu.numeroCarte - 1);
   // Rune Moisson : les dégâts récoltés, dans la limite de la rune
   if (ajouts.moisson) ajouter({ degats: Math.min(ajouts.moisson, jeu.combat.gainMoisson()) });
-  return { somme, ajouts };
+  return { somme, ajouts, totaux };
 }
 
 function calculerStats(jeu) {
-  const { somme, ajouts } = reunirBonus(jeu), s = {};
-  for (const [id, d] of Object.entries(STATS)) s[id] = (d.base + (ajouts[id] || 0)) * (1 + (somme[id] || 0));
+  const { somme, ajouts, totaux } = reunirBonus(jeu), s = {};
+  for (const [id, d] of Object.entries(STATS)) s[id] = (d.base + (ajouts[id] || 0)) * (1 + (somme[id] || 0)) * (totaux[id] || 1);
   s.vieMax = Math.round(s.vieMax);
   return s;
 }
@@ -179784,10 +179790,12 @@ class Tornade extends Arme {
     // Aspiration
     j.ennemis.parcourir(o.x, o.z, R * 1.5, (e, d2) => {
       if (e.mort) return;
-      const d = Math.sqrt(d2) || 1, f = (e.boss ? 0.06 : e.elite ? 0.4 : 1) * c.aspiration * dt * Math.min(1, d);
+      const d = Math.sqrt(d2) || 1, prise = e.boss ? 0.06 : e.elite ? 0.6 : 1, f = prise * c.aspiration * dt * Math.min(1, d);
+      const frein = Math.exp(-c.emprise * prise * dt);      // pris dans le vent, il n'arrive plus à marcher vers le mage
+      e.vx *= frein; e.vz *= frein;
       e.kx += ((o.x - e.x) / d) * f - ((o.z - e.z) / d) * f * 0.5; e.kz += ((o.z - e.z) / d) * f + ((o.x - e.x) / d) * f * 0.5;
     });
-    if (o.tick <= 0) { o.tick += this.delai(c.intervalle); j.combat.zone(o.x, o.z, R, this.degats(c.degats), this.id); }
+    if (o.tick <= 0) { o.tick += this.delai(c.intervalle); j.combat.zone(o.x, o.z, R, this.degats(c.degats), this.id, { brulure: false }); }     // sans l'effet du vent, qui repousserait
     for (let i = 0; i < 3; i++) {
       const a = Math.random() * 6.283, h = Math.random(), r = large * (0.2 + h);
       fx.emettre(o.x + Math.cos(a) * r, y + h * 2.4, o.z + Math.sin(a) * r, -Math.sin(a) * 7, 1.5, Math.cos(a) * 7, 0.3, 0.17, h < 0.25 ? 'poussiere' : Math.random() < 0.12 ? 'feuille' : E.feu, 0, 1);
@@ -179797,7 +179805,8 @@ class Tornade extends Arme {
     if (o.vie <= 0) {
       this.v = null;
       this.groupe.visible = false;
-      j.combat.zone(o.x, o.z, R * 1.25, this.degats(c.degatsFin), this.id, { recul: c.recul });
+      j.ennemis.parcourir(o.x, o.z, R * 1.25 + 2.5, (e) => { if (!e.boss) e.kx = e.kz = 0; });      // l'aspiration s'arrête net
+      j.combat.zone(o.x, o.z, R * 1.25, this.degats(c.degatsFin), this.id, { recul: c.recul, brulure: false });
       for (let i = 0; i < 46; i++) { const a = (i / 46) * 6.283, v = 7 + Math.random() * 5; fx.emettre(o.x, y + 0.4 + Math.random() * 1.2, o.z, Math.cos(a) * v, 0.5, Math.sin(a) * v, 0.5, 0.3, i % 6 ? (i % 2 ? E.feu : E.etincelle) : 'feuille', 0.5, 2.5); }
       fx.anneau(o.x, y, o.z, R * 1.25, 0.3, E.couleur);
       fx.flash(o.x, y, o.z, 26, E.rvb);
@@ -182280,6 +182289,14 @@ __defs["src/donnees/nouveautes.js"] = function (__e) {
 const { EXTERNE } = __req("src/classement.js");
 
 const NOUVEAUTES = [
+  {
+    id: '36', date: '31 décembre 2026', titre: 'Pacte et tornade réparés',
+    lignes: [
+      'Rune Pacte : +50 % de dégâts et -30 % de vie comptent maintenant sur ton total, quels que soient tes autres bonus.',
+      'La Tornade de Varek aspire vraiment les monstres : elle les retient en son centre au lieu de les pousser à chaque coup.',
+      'Quand elle se disperse, elle les repousse bien plus loin.',
+    ],
+  },
   {
     id: '35', date: '30 décembre 2026', titre: 'La horde s\'emballe',
     lignes: [
