@@ -1,0 +1,374 @@
+{
+ "emploi": "modeles[nom du GLB][nom du materiau] = texture ; fichiers <texture>_couleur, _normale, _rugosite.webp. null : garder le materiau du GLB. textures[texture] : couleur = material.color.setScalar(...), doubleFace, metal = metalness. UV telles quelles, flipY = false, normalScale (1, -1), COLOR_0 garde.",
+ "textures": {
+  "bois": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "champignon": {
+   "couleur": 1.85,
+   "doubleFace": true,
+   "metal": 0
+  },
+  "corde": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "dalles": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "ecorce": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "feuillage": {
+   "couleur": 1.85,
+   "doubleFace": true,
+   "metal": 0
+  },
+  "feuillage_aiguilles": {
+   "couleur": 1.85,
+   "doubleFace": true,
+   "metal": 0
+  },
+  "herbe": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "metal": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0.6
+  },
+  "roche": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  },
+  "roche_mousse": {
+   "couleur": 1,
+   "doubleFace": false,
+   "metal": 0
+  }
+ },
+ "modeles": {
+  "arbre_mort_a": {
+   "ecorce": "ecorce"
+  },
+  "arbre_mort_b": {
+   "ecorce": "ecorce"
+  },
+  "arbre_mort_c": {
+   "ecorce": "ecorce"
+  },
+  "baril_a": {
+   "bois": "bois",
+   "metal": "metal"
+  },
+  "baril_b": {
+   "bois": "bois",
+   "metal": "metal"
+  },
+  "brasero_a": {
+   "metal": "metal",
+   "lueur": null,
+   "roche": "roche"
+  },
+  "brasero_b": {
+   "dalles": "dalles",
+   "metal": "metal",
+   "lueur": null,
+   "roche": "roche"
+  },
+  "buisson_a": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "buisson_b": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "buisson_c": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "caisse_a": {
+   "bois": "bois",
+   "metal": "metal"
+  },
+  "caisse_b": {
+   "bois": "bois",
+   "metal": "metal"
+  },
+  "cascade_rochers": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "champignons_a": {
+   "feuillage": "champignon",
+   "lueur": null
+  },
+  "champignons_b": {
+   "feuillage": "champignon",
+   "lueur": null
+  },
+  "champignons_c": {
+   "feuillage": "champignon",
+   "lueur": null
+  },
+  "dalles_a": {
+   "dalles": "dalles"
+  },
+  "dalles_b": {
+   "dalles": "dalles"
+  },
+  "falaise_a": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_angle_6m": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_b": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_basse_a": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_basse_angle": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_basse_b": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_basse_c": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_c": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_d": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_e": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_f": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_g": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_moyenne_a": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_moyenne_b": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_muret_a": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_muret_angle": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_muret_b": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "falaise_muret_c": {
+   "roche": "roche",
+   "roche_mousse": "roche_mousse"
+  },
+  "feuillu_a": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "feuillu_b": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "feuillu_c": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "feuillu_d": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "fleur_a": {
+   "feuillage": "champignon"
+  },
+  "fleur_b": {
+   "feuillage": "champignon"
+  },
+  "fougere_a": {
+   "feuillage": "feuillage"
+  },
+  "fougere_b": {
+   "feuillage": "feuillage"
+  },
+  "herbe_a": {
+   "feuillage": "feuillage"
+  },
+  "herbe_b": {
+   "feuillage": "feuillage"
+  },
+  "lanterne_a": {
+   "bois": "bois",
+   "corde": "corde",
+   "metal": "metal",
+   "lueur": null,
+   "roche": "roche"
+  },
+  "lanterne_b": {
+   "bois": "bois",
+   "metal": "metal",
+   "lueur": null,
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "panneau_a": {
+   "bois": "bois",
+   "metal": "metal",
+   "roche": "roche"
+  },
+  "panneau_b": {
+   "bois": "bois",
+   "metal": "metal",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "pont_a_6_5": {
+   "bois": "bois",
+   "corde": "corde"
+  },
+  "pont_a_7_5": {
+   "bois": "bois",
+   "corde": "corde"
+  },
+  "pont_a_8": {
+   "bois": "bois",
+   "corde": "corde"
+  },
+  "pont_a_8_5": {
+   "bois": "bois",
+   "corde": "corde"
+  },
+  "pont_b_10": {
+   "bois": "bois",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "pont_b_7": {
+   "bois": "bois",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "pont_b_7_5": {
+   "bois": "bois",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "pont_b_8": {
+   "bois": "bois",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "pont_b_8_5": {
+   "bois": "bois",
+   "corde": "corde",
+   "roche": "roche"
+  },
+  "ponton_a": {
+   "bois": "bois",
+   "corde": "corde"
+  },
+  "rocher_a": {
+   "roche": "roche"
+  },
+  "rocher_b": {
+   "roche": "roche"
+  },
+  "rocher_c": {
+   "roche": "roche"
+  },
+  "rocher_d": {
+   "roche": "roche"
+  },
+  "rocher_e": {
+   "roche": "roche"
+  },
+  "rocher_f": {
+   "roche": "roche"
+  },
+  "ronce_a": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage"
+  },
+  "ronce_b": {
+   "feuillage": "feuillage"
+  },
+  "roseau_a": {
+   "feuillage": "feuillage"
+  },
+  "roseau_b": {
+   "feuillage": "feuillage"
+  },
+  "ruine_a": {
+   "dalles": "dalles"
+  },
+  "ruine_b": {
+   "dalles": "dalles"
+  },
+  "ruine_c": {
+   "dalles": "dalles"
+  },
+  "sapin_a": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage_aiguilles"
+  },
+  "sapin_b": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage_aiguilles"
+  },
+  "sapin_c": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage_aiguilles"
+  },
+  "sapin_d": {
+   "ecorce": "ecorce",
+   "feuillage": "feuillage_aiguilles"
+  },
+  "tronc_couche_a": {
+   "bois": "bois",
+   "ecorce": "ecorce",
+   "herbe": "herbe"
+  },
+  "tronc_couche_b": {
+   "bois": "bois",
+   "ecorce": "ecorce",
+   "herbe": "herbe"
+  }
+ }
+}

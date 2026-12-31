@@ -1,0 +1,343 @@
+{
+ "statut": "vrais portails, éteints, compris dans le calcul complet (fin_carte.py) : le morceau de sol est le même que dans lumiere/, moins compressé ; aucun objet ni collage à reprendre",
+ "version": "finale",
+ "pas_du_sol": 1,
+ "sources": {
+  "hauteur": "aef6e4e833a6",
+  "placement": "a0433b704cb2"
+ },
+ "portails": {
+  "difficulte": "portail_difficulte.glb",
+  "boss": "portail_boss.glb"
+ },
+ "objets_a_cacher": [],
+ "objets_dans_les_8_m": [
+  {
+   "i": 11287,
+   "portail": "boss",
+   "modele": "buisson_a",
+   "x": 6.67,
+   "z": 18.02,
+   "distance_du_pied": 7.93,
+   "distance_du_point_le_plus_proche": 7.07,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9184,
+   "portail": "difficulte",
+   "modele": "herbe_b",
+   "x": -6.12,
+   "z": -20.41,
+   "distance_du_pied": 8.06,
+   "distance_du_point_le_plus_proche": 7.51,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9214,
+   "portail": "difficulte",
+   "modele": "herbe_b",
+   "x": -16.57,
+   "z": -8.05,
+   "distance_du_pied": 8.15,
+   "distance_du_point_le_plus_proche": 7.52,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9215,
+   "portail": "difficulte",
+   "modele": "herbe_b",
+   "x": -13.95,
+   "z": -6.44,
+   "distance_du_pied": 8.12,
+   "distance_du_point_le_plus_proche": 7.52,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9097,
+   "portail": "difficulte",
+   "modele": "fougere_a",
+   "x": -3.13,
+   "z": -16.76,
+   "distance_du_pied": 8.34,
+   "distance_du_point_le_plus_proche": 7.56,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9213,
+   "portail": "difficulte",
+   "modele": "herbe_b",
+   "x": -6.75,
+   "z": -20.93,
+   "distance_du_pied": 8.13,
+   "distance_du_point_le_plus_proche": 7.56,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11370,
+   "portail": "boss",
+   "modele": "herbe_b",
+   "x": 5.99,
+   "z": 13.04,
+   "distance_du_pied": 8.25,
+   "distance_du_point_le_plus_proche": 7.57,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9092,
+   "portail": "difficulte",
+   "modele": "fougere_a",
+   "x": -2.74,
+   "z": -13.13,
+   "distance_du_pied": 8.31,
+   "distance_du_point_le_plus_proche": 7.58,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9109,
+   "portail": "difficulte",
+   "modele": "fougere_b",
+   "x": -14.82,
+   "z": -6.46,
+   "distance_du_pied": 8.45,
+   "distance_du_point_le_plus_proche": 7.68,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11372,
+   "portail": "boss",
+   "modele": "herbe_b",
+   "x": 10.88,
+   "z": 22.75,
+   "distance_du_pied": 8.35,
+   "distance_du_point_le_plus_proche": 7.73,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9141,
+   "portail": "difficulte",
+   "modele": "herbe_a",
+   "x": -9.99,
+   "z": -5.92,
+   "distance_du_pied": 8.14,
+   "distance_du_point_le_plus_proche": 7.78,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11387,
+   "portail": "boss",
+   "modele": "rocher_a",
+   "x": 9.74,
+   "z": 21.96,
+   "distance_du_pied": 8.16,
+   "distance_du_point_le_plus_proche": 7.79,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11324,
+   "portail": "boss",
+   "modele": "fougere_b",
+   "x": 6.59,
+   "z": 19.09,
+   "distance_du_pied": 8.46,
+   "distance_du_point_le_plus_proche": 7.82,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11353,
+   "portail": "boss",
+   "modele": "herbe_a",
+   "x": 9.19,
+   "z": 21.47,
+   "distance_du_pied": 8.06,
+   "distance_du_point_le_plus_proche": 7.85,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9168,
+   "portail": "difficulte",
+   "modele": "herbe_a",
+   "x": -2.87,
+   "z": -13.75,
+   "distance_du_pied": 8.13,
+   "distance_du_point_le_plus_proche": 7.9,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9209,
+   "portail": "difficulte",
+   "modele": "herbe_b",
+   "x": -3.17,
+   "z": -11.24,
+   "distance_du_pied": 8.3,
+   "distance_du_point_le_plus_proche": 7.9,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9126,
+   "portail": "difficulte",
+   "modele": "herbe_a",
+   "x": -7.03,
+   "z": -21.33,
+   "distance_du_pied": 8.34,
+   "distance_du_point_le_plus_proche": 7.99,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 9133,
+   "portail": "difficulte",
+   "modele": "herbe_a",
+   "x": -2.76,
+   "z": -15.62,
+   "distance_du_pied": 8.4,
+   "distance_du_point_le_plus_proche": 8.0,
+   "traverse_le_portail": false
+  },
+  {
+   "i": 11318,
+   "portail": "boss",
+   "modele": "fougere_a",
+   "x": 4.86,
+   "z": 14.97,
+   "distance_du_pied": 9.14,
+   "distance_du_point_le_plus_proche": 8.0,
+   "traverse_le_portail": false
+  }
+ ],
+ "sol": {
+  "i": 1616,
+  "j": 1568,
+  "largeur": 992,
+  "hauteur": 1152,
+  "x0": -25.3125,
+  "z0": -28.125,
+  "fichiers": {
+   "ambiance": {
+    "fichier": "portails_sol_ambiance.webp",
+    "octets": 174958,
+    "erreur_compression_niveaux": 1.15
+   },
+   "lune": {
+    "fichier": "portails_sol_lune.webp",
+    "octets": 140326,
+    "erreur_compression_niveaux": 0.16
+   }
+  }
+ },
+ "instances": {
+  "fichier": "portails_instances.f32",
+  "flottants": 16,
+  "indices": []
+ },
+ "atlas": {
+  "objets": [],
+  "collages": []
+ },
+ "portails_eux_memes": {
+  "difficulte": {
+   "ombre_au_sol": {
+    "longueur_m": 22.2,
+    "jusqua": [
+     1.0,
+     4.7
+    ]
+   },
+   "rayon": 7.941985270987881,
+   "hauteur": 14.680000305175781,
+   "chevauchement_uv": 0.831,
+   "methode": "carte",
+   "attribut": "TEXCOORD_0",
+   "cote": 1024,
+   "rempli": 0.653,
+   "fichiers": {
+    "ambiance": {
+     "fichier": "portail_difficulte_ambiance.webp",
+     "octets": 262614,
+     "erreur_compression_niveaux": 1.71
+    },
+    "lune": {
+     "fichier": "portail_difficulte_lune.webp",
+     "octets": 201730,
+     "erreur_compression_niveaux": 0.22
+    }
+   },
+   "ambiance_moyenne": [
+    0.15,
+    0.251,
+    0.546
+   ],
+   "lune_moyenne": 0.316
+  },
+  "boss": {
+   "ombre_au_sol": {
+    "longueur_m": 19.4,
+    "jusqua": [
+     24.5,
+     31.3
+    ]
+   },
+   "rayon": 7.96743783259042,
+   "hauteur": 12.81277847290039,
+   "chevauchement_uv": 0.795,
+   "methode": "carte",
+   "attribut": "TEXCOORD_0",
+   "cote": 1024,
+   "rempli": 0.731,
+   "fichiers": {
+    "ambiance": {
+     "fichier": "portail_boss_ambiance.webp",
+     "octets": 365654,
+     "erreur_compression_niveaux": 2.17
+    },
+    "lune": {
+     "fichier": "portail_boss_lune.webp",
+     "octets": 283252,
+     "erreur_compression_niveaux": 0.28
+    }
+   },
+   "ambiance_moyenne": [
+    0.146,
+    0.209,
+    0.437
+   ],
+   "lune_moyenne": 0.289
+  }
+ },
+ "temps_s": {
+  "scene": 11.4,
+  "sol_0_0": {
+   "ciel_feux": 21.81,
+   "rebond_lune": 8.22,
+   "lune": 3.5,
+   "brume": 3.77
+  },
+  "sol_1_0": {
+   "ciel_feux": 27.89,
+   "rebond_lune": 8.02,
+   "lune": 3.13,
+   "brume": 3.03
+  },
+  "sol_0_1": {
+   "ciel_feux": 29.18,
+   "rebond_lune": 9.79,
+   "lune": 3.42,
+   "brume": 3.22
+  },
+  "sol_1_1": {
+   "ciel_feux": 32.74,
+   "rebond_lune": 10.15,
+   "lune": 3.72,
+   "brume": 3.47
+  },
+  "sol_zone": {
+   "ciel_feux": 40.3,
+   "rebond_lune": 6.08,
+   "lune": 2.43,
+   "brume": 2.35
+  },
+  "sol_debruitage": 99.18,
+  "instances": 140.18,
+  "portail_difficulte": 42.1,
+  "portail_boss": 52.7,
+  "total": 581.0
+ }
+}
