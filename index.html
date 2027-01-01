@@ -172602,7 +172602,7 @@ function eclairerActeur(mat, { actif, lune, ambiance, versLune }) {
   const recue = ambiance.mul(normalWorld.y.mul(0.275).add(0.725));                   // ciel au-dessus, sol plus sombre en dessous
   const rasante = normalViewGeometry.dot(positionViewDirection).abs().clamp(0, 1).oneMinus().pow(A.finesse);
   const cote = smoothstep(-0.5, 0.8, normalWorldGeometry.dot(versLune)).mul(0.7).add(0.3);
-  const bord = A.couleurContour.mul(A.contour).mul(rasante).mul(cote).mul(clair.sqrt().add(0.55)).mul(dot(ambiance, vec3(0.2126, 0.7152, 0.0722)).mul(4.5).clamp(0.9, 1.5));      // plus vif là où le sol est clair (feu, lanterne)
+  const bord = A.couleurContour.mul(A.contour).mul(mat.userData.contourForet ?? 1).mul(rasante).mul(cote).mul(clair.sqrt().add(0.55)).mul(dot(ambiance, vec3(0.2126, 0.7152, 0.0722)).mul(4.5).clamp(0.9, 1.5));      // plus vif là où le sol est clair (feu, lanterne)
   mat.emissiveNode = (mat.emissiveNode ?? materialEmissive).add(releve.mul(appoint.add(recue)).add(bord).mul(actif));
   mat.receivedShadowNode = (ombre) => min(ombre, lune);
   return mat;
@@ -176305,9 +176305,10 @@ const VISEE = {
 };
 // Modèles des quatre mages (assets/mage-<nom>.glb, faits par personnages/export_jeu/exporter.py).
 // foulees : mètres parcourus par boucle aux trois paliers de course ; seuils : vitesse où l'on monte, puis redescend.
+// contour : part du liseré clair de la forêt (ses plis noirs paraissaient rayés).
 // dash : fin du trajet dans l'animation « Dash » (s) ; relais : phases où l'on peut changer de course (sauts du crapaud).
 const MODELES = {
-  korsak: { foulees: [2.336, 3.733, 4.8], seuils: [[7.8, 7.3], [14.4, 13.4]], dash: 9 / 30 },
+  korsak: { foulees: [2.336, 3.733, 4.8], seuils: [[7.8, 7.3], [14.4, 13.4]], dash: 9 / 30, contour: 0.5 },
   jules: { fichier: 'grosjules', foulees: [2.5, 6.36, 8.65], seuils: [[8.4, 7.8], [14.4, 13.4]], dash: 11 / 30, relais: [0.04, 0.24], fondu: 0.1 },
   varek: { foulees: [2.38, 3.733, 5.6], seuils: [[8.4, 7.8], [14.4, 13.4]], dash: 13 / 30 },
   gorgon: { foulees: [2.844, 4.267, 5.6], seuils: [[8.4, 7.8], [14.4, 13.4]], dash: 10 / 30 },
@@ -176435,6 +176436,7 @@ class JoueurMage extends Joueur {
       map: a.map || null, normalMap: a.normalMap || null, metalness: 0, roughness: verre ? 0.15 : 0.82, side: THREE.DoubleSide,
       emissive: new THREE.Color(0xff5a10), emissiveIntensity: 0, transparent: verre, opacity: verre ? a.opacity : 1, depthWrite: !verre,
     });
+    m.userData.contourForet = this.fiche.contour ?? 1;
     if (!a.map) m.userData.teinte = a.color.clone();
     if (a.emissiveMap) m.userData.lueur = a.emissiveMap;
     return m;
@@ -184843,6 +184845,13 @@ __defs["src/donnees/nouveautes.js"] = function (__e) {
 const { EXTERNE } = __req("src/classement.js");
 
 const NOUVEAUTES = [
+  {
+    id: '1.3', date: '1er janvier 2027', titre: 'Korsak se refait une beauté',
+    lignes: [
+      'Les vêtements noirs de Korsak ne paraissent plus rayés de clair, surtout de dos.',
+      'Son chapeau est plus noir, son bandeau d\'un brun plus sombre, et ses fioles d\'un vrai orange.',
+    ],
+  },
   {
     id: '1.2', date: '1er janvier 2027', titre: 'Les quatre mages font peau neuve',
     lignes: [
