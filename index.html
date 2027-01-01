@@ -825,7 +825,7 @@
   </div>
   <div id="ressources">
     <div class="ress cadre" title="Pièces"><span class="hud-ic ic-jeton"></span><b id="bourg-or">0</b></div>
-    <div class="ress cadre" title="Gemmes"><span class="hud-ic ic-gemme"></span><b id="bourg-gemmes">0</b></div>
+    <div class="ress cadre" title="Cristaux violets"><span class="hud-ic ic-gemme"></span><b id="bourg-gemmes">0</b></div>
     <div class="ress cadre" title="Essences de runes"><span class="hud-ic ic-essence"></span><b id="bourg-essences">0</b></div>
     <button id="btn-options" title="Paramètres" aria-label="Paramètres"></button>
   </div>
@@ -161519,6 +161519,7 @@ const REGLAGES = {
     // Dragon : allumé si la carte a déjà été battue. Multiplicateurs jusqu'à la fin de l'expédition
     dragon: {
       vie: 2, degats: 2, vitesse: 1.5, score: 2.5,
+      or: 2,                       // or laissé par les ennemis (nombre entier)
       intervalle: 20, groupe: 6,   // monstres qui sortent devant le portail : toutes les 20 s, 6 à la fois
     },
     // Chevaliers : allumé après « autels » autels d'événement, tant que le boss n'est pas arrivé
@@ -161560,10 +161561,14 @@ const REGLAGES = {
   // Ce que l'on rapporte d'une expédition, et ce qu'on peut acheter au bourg.
   bourg: {
     orConserve: 1.0,          // part de l'or ramassé en partie rapportée au bourg (1 = tout)
-    gemmesDepart: 5,          // gemmes offertes à la première visite
+    gemmesDepart: 5,          // cristaux violets offerts à la première visite
     orDepart: 60,             // or offert à la première visite
-    gemmesMiniBoss: 1,        // gemmes gagnées en battant un mini-boss
-    gemmesBoss: 3,            // gemmes gagnées en battant un boss final
+    gemmesMiniBoss: 1,        // cristaux violets gagnés en battant un mini-boss
+    gemmesBoss: 3,            // … en battant le boss final de l'étape 1
+    gemmesBossParEtape: 1,    // … et en plus à chaque étape suivante (étape 2 : 4, étape 3 : 5…)
+    gemmesBossMaxi: 10,       // … sans dépasser ce nombre
+    elitesParCristal: 4,      // un cristal violet toutes les 4 élites vaincues dans l'expédition (0 = jamais)
+    gemmesBossSalle: 2,       // multiplicateur si le boss est battu dans sa salle (portail des chevaliers)
     essencesVictoire: 1,      // essences de runes gagnées à chaque carte terminée (seule façon d'en avoir)
     prixMage: 5,              // essences de runes pour débloquer un mage
     xpCompteParTue: 1,        // XP de compte par ennemi vaincu
@@ -161597,34 +161602,36 @@ const REGLAGES = {
   // Bonus (voir donnees/stats.js) x rang : +5 % par rang, +100 % au rang 20.
   forge: {
     rangMax: 20,
-    griffes:   { prix: 40, hausse: 12, bonus: { degats: 0.05 } },        // Lame ardente : dégâts
-    cape:      { prix: 30, hausse: 10, bonus: { vieMax: 0.05 } },        // Plastron du gardien : vie maximum
-    bottes:    { prix: 80, hausse: 30, bonus: { vitesse: 0.05 } },       // Bottes du vent : vitesse de déplacement
-    talisman:  { prix: 100, hausse: 40, bonus: { cadence: 0.05 } },       // Rouage d'horloger : cadence
-    clochette: { prix: 20, hausse: 10, bonus: { rayonAimant: 0.05 } },   // Grappin du pillard : rayon de ramassage
-    collier:   { prix: 70, hausse: 25, bonus: { regeneration: 0.15 } },  // Anneau de vie : +0,15 PV/s (pas un %, la stat part de 0)
+    essenceTousLes: 10,       // tous les 10 rangs (10 et 20), la pièce demande aussi une essence de runes (0 = jamais)
+    griffes:   { prix: 50, hausse: 20, bonus: { degats: 0.05 } },        // Lame ardente : dégâts
+    cape:      { prix: 30, hausse: 12, bonus: { vieMax: 0.05 } },        // Plastron du gardien : vie maximum
+    bottes:    { prix: 60, hausse: 24, bonus: { vitesse: 0.05 } },       // Bottes du vent : vitesse de déplacement
+    talisman:  { prix: 60, hausse: 26, bonus: { cadence: 0.05 } },       // Rouage d'horloger : cadence
+    clochette: { prix: 20, hausse: 8, bonus: { rayonAimant: 0.05 } },   // Grappin du pillard : rayon de ramassage
+    collier:   { prix: 50, hausse: 20, bonus: { regeneration: 0.15 } },  // Anneau de vie : +0,15 PV/s (pas un %, la stat part de 0)
   },
 
   // Armes (chez le Sage Hulotte). On part avec la première ; les autres s'ouvrent à
-  // partir d'un niveau de compte (« niveauRequis »), en payant des gemmes. Tant
+  // partir d'un niveau de compte (« niveauRequis »), en payant des cristaux violets. Tant
   // qu'une arme n'est pas ouverte, elle n'est jamais proposée en partie.
-  // Chaque rang d'effet s'achète ensuite avec de l'or, pour toujours : plus de
+  // Chaque rang d'effet s'achète ensuite avec des cristaux violets, pour toujours : plus de
   // projectiles, zones plus grandes… (« effets » dans donnees/armes.js). Les dégâts,
   // eux, montent en partie (degatsParNiveau).
   progressionArmes: {
     verrou: true,                       // false = toutes les armes sont proposées en partie, même pas ouvertes
     ordre: ['bouleDeFeu', 'trainee', 'dash', 'torrent', 'explosion'],
-    prixRangs: [150, 350, 700, 1200],   // or pour passer aux rangs 2, 3, 4 et 5 (première arme)
+    prixRangs: [3, 5, 7, 10],           // cristaux violets pour passer aux rangs 2, 3, 4 et 5 (première arme)
     // Surcharge : s'ouvre quand tous les rangs d'effet sont achetés. Sans limite.
-    // Prix du niveau n + 1 = prix x hausse^n
+    // Prix du niveau n + 1 = prix + hausse x n en or, et « cristaux » (+1 tous les « cristauxTousLes » niveaux).
+    // Aux niveaux 10, 20, 30… : 1, 2, 3… essences de runes en plus (essenceTousLes ; 0 = jamais)
     // +2,5 % de dégâts par niveau jusqu'à +40 % (niveau 16), puis +1,5 % par niveau
-    surcharge: { degats: 0.025, seuil: 0.4, degatsApres: 0.015, prix: 200, hausse: 1.15 },
+    surcharge: { degats: 0.025, seuil: 0.4, degatsApres: 0.015, prix: 200, hausse: 20, cristaux: 1, cristauxTousLes: 5, essenceTousLes: 10 },
     hausseParArme: 0.15,                // +15 % sur ces prix à chaque arme suivante
     niveauRequis: { trainee: 5, dash: 7, torrent: 10, explosion: 15 },   // niveau de compte
     gemmesDeblocage: { trainee: 2, dash: 3, torrent: 4, explosion: 5 },
   },
 
-  // Le Sage Hulotte (le hibou) : runes majeures à débloquer avec des gemmes.
+  // Le Sage Hulotte (le hibou) : runes majeures à débloquer avec des cristaux violets.
   // Une rune verrouillée n'apparaît jamais en partie. Les runes absentes
   // de cette liste sont disponibles dès le départ.
   pouvoirs: {
@@ -161645,17 +161652,36 @@ const REGLAGES = {
     { id: 'q7', titre: 'Flamme vive', texte: 'Atteins le niveau 20 au cours d\'une partie.', stat: 'niveauMax', but: 20, or: 120, gemmes: 1 },
     { id: 'q8', titre: 'Grand voyage', texte: 'Atteins l\'étape 4.', stat: 'carteMax', but: 4, or: 200, gemmes: 3 },
   ],
-  // Missions du monde (panneau d'affichage) : toutes visibles en même temps
+  // Missions du monde (panneau d'affichage) : une par série visible à la fois
   missionsMonde: [
     { id: 'm1', titre: 'Ennemis vaincus', texte: 'Vaincre 300 ennemis.', stat: 'tues', but: 300, or: 80, gemmes: 0 },
-    { id: 'm2', titre: 'Ennemis vaincus II', texte: 'Vaincre 2 000 ennemis.', stat: 'tues', but: 2000, or: 250, gemmes: 2 },
+    { id: 'm2', apres: 'm1', titre: 'Ennemis vaincus II', texte: 'Vaincre 2 000 ennemis.', stat: 'tues', but: 2000, or: 250, gemmes: 2 },
     { id: 'm3', titre: 'Tenir la nuit', texte: 'Survivre 10 minutes au total.', stat: 'secondes', but: 600, or: 70, gemmes: 0 },
-    { id: 'm4', titre: 'Veilleur', texte: 'Survivre 1 heure au total.', stat: 'secondes', but: 3600, or: 300, gemmes: 3 },
+    { id: 'm4', apres: 'm3', titre: 'Veilleur', texte: 'Survivre 1 heure au total.', stat: 'secondes', but: 3600, or: 300, gemmes: 3 },
     { id: 'm5', titre: 'Trésor des bois', texte: 'Rapporter 300 pièces au bourg.', stat: 'or', but: 300, or: 0, gemmes: 2 },
     { id: 'm6', titre: 'Chasse aux élites', texte: 'Vaincre 10 élites.', stat: 'elites', but: 10, or: 120, gemmes: 1 },
     { id: 'm7', titre: 'Le gardien', texte: 'Vaincre un mini-boss.', stat: 'miniBoss', but: 1, or: 100, gemmes: 1 },
     { id: 'm8', titre: 'Chute du tyran', texte: 'Vaincre un boss final.', stat: 'boss', but: 1, or: 200, gemmes: 4 },
     { id: 'm9', titre: 'Collectionneur', texte: 'Ramasser 25 objets en expédition.', stat: 'objets', but: 25, or: 90, gemmes: 1 },
+    // Suites : « apres » = la mission à réclamer avant que celle-ci s'affiche à sa place
+    { id: 'm10', apres: 'm2', titre: 'Ennemis vaincus III', texte: 'Vaincre 10 000 ennemis.', stat: 'tues', but: 10000, or: 600, gemmes: 5, essences: 0 },
+    { id: 'm11', apres: 'm10', titre: 'Ennemis vaincus IV', texte: 'Vaincre 50 000 ennemis.', stat: 'tues', but: 50000, or: 2000, gemmes: 12, essences: 0 },
+    { id: 'm12', apres: 'm11', titre: 'Ennemis vaincus V', texte: 'Vaincre 200 000 ennemis.', stat: 'tues', but: 200000, or: 5000, gemmes: 25, essences: 1 },
+    { id: 'm13', apres: 'm4', titre: 'Veilleur II', texte: 'Survivre 5 heures au total.', stat: 'secondes', but: 18000, or: 800, gemmes: 6, essences: 0 },
+    { id: 'm14', apres: 'm13', titre: 'Veilleur III', texte: 'Survivre 20 heures au total.', stat: 'secondes', but: 72000, or: 2500, gemmes: 15, essences: 1 },
+    { id: 'm15', apres: 'm5', titre: 'Trésor des bois II', texte: 'Rapporter 5 000 pièces au bourg.', stat: 'or', but: 5000, or: 500, gemmes: 5, essences: 0 },
+    { id: 'm16', apres: 'm15', titre: 'Trésor des bois III', texte: 'Rapporter 50 000 pièces au bourg.', stat: 'or', but: 50000, or: 3000, gemmes: 15, essences: 1 },
+    { id: 'm17', apres: 'm6', titre: 'Chasse aux élites II', texte: 'Vaincre 100 élites.', stat: 'elites', but: 100, or: 500, gemmes: 5, essences: 0 },
+    { id: 'm18', apres: 'm17', titre: 'Chasse aux élites III', texte: 'Vaincre 500 élites.', stat: 'elites', but: 500, or: 2000, gemmes: 12, essences: 1 },
+    { id: 'm19', apres: 'm7', titre: 'Le gardien II', texte: 'Vaincre 10 mini-boss.', stat: 'miniBoss', but: 10, or: 400, gemmes: 4, essences: 0 },
+    { id: 'm20', apres: 'm19', titre: 'Le gardien III', texte: 'Vaincre 50 mini-boss.', stat: 'miniBoss', but: 50, or: 1500, gemmes: 10, essences: 0 },
+    { id: 'm21', apres: 'm8', titre: 'Chute du tyran II', texte: 'Vaincre 5 boss finaux.', stat: 'boss', but: 5, or: 400, gemmes: 4, essences: 1 },
+    { id: 'm22', apres: 'm21', titre: 'Chute du tyran III', texte: 'Vaincre 20 boss finaux.', stat: 'boss', but: 20, or: 1200, gemmes: 8, essences: 1 },
+    { id: 'm23', apres: 'm22', titre: 'Chute du tyran IV', texte: 'Vaincre 75 boss finaux.', stat: 'boss', but: 75, or: 4000, gemmes: 20, essences: 1 },
+    { id: 'm24', apres: 'm9', titre: 'Collectionneur II', texte: 'Ramasser 250 objets en expédition.', stat: 'objets', but: 250, or: 600, gemmes: 5, essences: 0 },
+    { id: 'm25', apres: 'm24', titre: 'Collectionneur III', texte: 'Ramasser 1 000 objets en expédition.', stat: 'objets', but: 1000, or: 2000, gemmes: 12, essences: 0 },
+    { id: 'm26', apres: 'm3', titre: 'Loin dans la nuit', texte: 'Atteins l\'étape 6.', stat: 'carteMax', but: 6, or: 800, gemmes: 6, essences: 1 },
+    { id: 'm27', apres: 'm26', titre: 'Au bout de la nuit', texte: 'Atteins l\'étape 10.', stat: 'carteMax', but: 10, or: 2500, gemmes: 15, essences: 1 },
   ],
 
   // Chasse (onglet de Moustache) : paliers des quêtes du bestiaire. « but » = nombre
@@ -172661,7 +172687,7 @@ class Portails {
     const P = REGLAGES.portails, n = (v) => v.toLocaleString('fr-FR');
     if (type === 'dragon') {
       if (this.dragonActif) return 'Le dragon est réveillé : difficulté doublée';
-      return this.estAllume('dragon') ? `Traverse le portail : difficulté doublée, score x${n(P.dragon.score)}` : 'Portail du dragon éteint : bats d\'abord le boss de cette étape une fois';
+      return this.estAllume('dragon') ? `Traverse le portail : difficulté doublée, score x${n(P.dragon.score)}, or x${n(P.dragon.or)}` : 'Portail du dragon éteint : bats d\'abord le boss de cette étape une fois';
     }
     if (this.estAllume('boss')) return `Traverse le portail : affronte le boss sur son terrain, score de l’étape x${n(P.boss.score)}`;
     return this.bossAttendu ? `Portail des chevaliers : autels activés ${Math.min(this.autels, P.boss.autels)} / ${P.boss.autels}` : 'Portail des chevaliers éteint : le boss est déjà sur la carte';
@@ -172731,7 +172757,7 @@ class Portails {
     j.effets.anneau(po.x, po.y + HAUT, po.z, 14, 1, 0xff3040);
     j.effets.flash(po.x, po.y + 4, po.z, 60, [1, 0.2, 0.2]);
     j.cameraJeu.secouer(0.8);
-    j.ui.notifier(`Le dragon se réveille : difficulté doublée, score x${C.score.toLocaleString('fr-FR')} !`, true);
+    j.ui.notifier(`Le dragon se réveille : difficulté doublée, score x${C.score.toLocaleString('fr-FR')}, or x${C.or} !`, true);
   }
 
   // Des monstres sortent régulièrement devant le portail du dragon
@@ -178508,9 +178534,9 @@ class Profil {
   }
 
   // ------------------------------------------------------------------ monnaies
-  depenser(or, gemmes = 0) {
-    if (this.d.or < or || this.d.gemmes < gemmes) return false;
-    this.d.or -= or; this.d.gemmes -= gemmes;
+  depenser(or, gemmes = 0, essences = 0) {
+    if (this.d.or < or || this.d.gemmes < gemmes || this.d.essences < essences) return false;
+    this.d.or -= or; this.d.gemmes -= gemmes; this.d.essences -= essences;
     return true;
   }
 
@@ -178543,9 +178569,15 @@ class Profil {
     return f.prix + f.hausse * this.d.forge[id];
   }
 
+  // Essences de runes demandées pour le prochain rang
+  essencesForge(id) {
+    const tous = REGLAGES.forge.essenceTousLes;
+    return tous && (this.d.forge[id] + 1) % tous === 0 ? 1 : 0;
+  }
+
   ameliorerForge(id) {
     if (this.d.forge[id] >= REGLAGES.forge.rangMax) return false;
-    if (!this.depenser(this.prixForge(id))) return false;
+    if (!this.depenser(this.prixForge(id), 0, this.essencesForge(id))) return false;
     this.d.forge[id]++;
     this.d.stats.forgeAchats++;
     this.sauver();
@@ -178596,17 +178628,23 @@ class Profil {
     return S.degats * Math.min(n, palier) + S.degatsApres * Math.max(0, n - palier);
   }
 
-  // Prochain achat pour cette arme : ouverture (gemmes), rang d'effet (or), puis surcharge (or, sans fin)
+  // Prochain achat pour cette arme : ouverture et rangs d'effet (cristaux), puis surcharge (or et cristaux, sans fin)
   prixArme(id) {
     const S = REGLAGES.progressionArmes, n = this.rangArme(id);
     if (n === 0) return { or: 0, gemmes: S.gemmesDeblocage[id] };
-    const base = n > S.prixRangs.length ? S.surcharge.prix * S.surcharge.hausse ** this.surcharge(id) : S.prixRangs[n - 1];
-    return { or: Math.round(base * (1 + S.hausseParArme * ORDRE_ARMES.indexOf(id)) / 5) * 5, gemmes: 0 };
+    const mult = 1 + S.hausseParArme * ORDRE_ARMES.indexOf(id);
+    if (n <= S.prixRangs.length) return { or: 0, gemmes: Math.round(S.prixRangs[n - 1] * mult) };
+    const X = S.surcharge, k = this.surcharge(id);
+    return {
+      or: Math.round((X.prix + X.hausse * k) * mult / 5) * 5,
+      gemmes: Math.round((X.cristaux + Math.floor(k / X.cristauxTousLes)) * mult),
+      essences: X.essenceTousLes && (k + 1) % X.essenceTousLes === 0 ? (k + 1) / X.essenceTousLes : 0,
+    };
   }
 
   ameliorerArme(id) {
     const prix = this.prixArme(id);
-    if (this.niveauManquant(id) || !this.depenser(prix.or, prix.gemmes)) return false;
+    if (this.niveauManquant(id) || !this.depenser(prix.or, prix.gemmes, prix.essences)) return false;
     this.d.stats.pouvoirsDebloques++;
     if (this.rangArme(id) > REGLAGES.progressionArmes.prixRangs.length) this.d.surcharges[id] = this.surcharge(id) + 1;
     else this.d.effetsArmes[id] = this.rangArme(id) + 1;
@@ -178626,13 +178664,20 @@ class Profil {
     liste.push(q.id);
     this.d.or += q.or || 0;
     this.d.gemmes += q.gemmes || 0;
+    this.d.essences += q.essences || 0;
     this.sauver();
     return true;
   }
   reclamerQuete(q) { return this.reclamer(q, this.d.quetesFinies); }
   reclamerMission(m) { return this.reclamer(m, this.d.missionsFinies); }
 
-  missionsAReclamer() { return REGLAGES.missionsMonde.filter((m) => this.accomplie(m) && !this.d.missionsFinies.includes(m.id)).length; }
+  // Une mission par série : la suite remplace celle qui vient d'être réclamée
+  missionsVisibles() {
+    const M = REGLAGES.missionsMonde, faite = (id) => this.d.missionsFinies.includes(id);
+    return M.filter((m) => (!m.apres || faite(m.apres)) && !(faite(m.id) && M.some((s) => s.apres === m.id)));
+  }
+
+  missionsAReclamer() { return this.missionsVisibles().filter((m) => this.accomplie(m) && !this.d.missionsFinies.includes(m.id)).length; }
 
   // ------------------------------------------------------------------ chasse
   // État d'une chasse : palier en cours, progression, récompense prête ou non
@@ -180015,7 +180060,7 @@ class Interface {
           <div class="jauge" style="width:${Math.max(2, (100 * v) / max)}%"></div><b>${Math.round(v).toLocaleString('fr-FR')}</b></div>`;
       }).join('') || '<div>Aucun dégât.</div>');
     const b = bilan.butin;
-    $('fin-butin').innerHTML = b ? `Rapporté au bourg : <span class="gain">+${b.or} or</span>` + (b.gemmes ? ` · <span class="gain">+${b.gemmes} gemme${b.gemmes > 1 ? 's' : ''}</span>` : '') + (b.essences ? ` · <span class="gain">+${b.essences} essence${b.essences > 1 ? 's' : ''} de runes</span>` : '') + ` · <span class="gain">+${b.xp} XP de compte</span>` + (b.niveaux ? ` · Niveau de compte ${bilan.niveauCompte} !` : '') + (b.chasses ? `<br><span class="gain">${b.chasses} récompense${b.chasses > 1 ? 's' : ''} de chasse</span> à réclamer chez Moustache` : '') : '';
+    $('fin-butin').innerHTML = b ? `Rapporté au bourg : <span class="gain">+${b.or} or</span>` + (b.gemmes ? ` · <span class="gain">+${b.gemmes} ${b.gemmes > 1 ? 'cristaux violets' : 'cristal violet'}</span>` : '') + (b.essences ? ` · <span class="gain">+${b.essences} essence${b.essences > 1 ? 's' : ''} de runes</span>` : '') + ` · <span class="gain">+${b.xp} XP de compte</span>` + (b.niveaux ? ` · Niveau de compte ${bilan.niveauCompte} !` : '') + (b.chasses ? `<br><span class="gain">${b.chasses} récompense${b.chasses > 1 ? 's' : ''} de chasse</span> à réclamer chez Moustache` : '') : '';
     $('btn-suivant').textContent = victoire ? 'Étape suivante' : 'Recommencer';
     $('btn-rejouer').classList.toggle('cache', !victoire);
     this.afficherEcran('ecran-fin');
@@ -186492,6 +186537,16 @@ const { EXTERNE } = __req("src/classement.js");
 
 const NOUVEAUTES = [
   {
+    id: '1.10', date: '1er janvier 2027', titre: 'Une économie qui dure',
+    lignes: [
+      'Les 5 rangs d\'effet de tes armes (boules de feu en plus, zones plus grandes…) se paient en cristaux violets au lieu de l\'or.',
+      'La surcharge coûte de l\'or et des cristaux. Son prix monte beaucoup moins vite : plus tu joues, plus elle vaut le coup.',
+      'Plus de cristaux : un toutes les 4 élites, et de 3 à 10 par boss selon l\'étape, le double s\'il est battu dans sa salle. Le portail du dragon double l\'or des ennemis.',
+      'Chez Roux, prix rééquilibrés. Les rangs 10 et 20 demandent aussi une essence de runes.',
+      '18 nouvelles missions longues sur le panneau du bourg. Tout ce que tu as déjà acheté reste acquis.',
+    ],
+  },
+  {
     id: '1.9', date: '1er janvier 2027', titre: 'L\'arme ultime des développeurs', rarete: 'legendaire',
     lignes: [
       'Forgée loin des regards, elle ne tue personne : elle décide de qui tue, et à quelle vitesse.',
@@ -187201,7 +187256,7 @@ const PAROLES = {
   },
   hibou: {
     bulle: 'Découvre<br>de nouveaux<br>pouvoirs…', forme: { l: 166, h: 92, dx: 0 },
-    accueil: ['Hou-hou… Chaque rune cache un pouvoir. Encore faut-il le mériter.', 'Les gemmes des grands monstres éveillent le savoir ancien.', 'Une flamme sage brûle plus longtemps qu\'une flamme vive.'],
+    accueil: ['Hou-hou… Chaque rune cache un pouvoir. Encore faut-il le mériter.', 'Les cristaux des grands monstres éveillent le savoir ancien.', 'Une flamme sage brûle plus longtemps qu\'une flamme vive.'],
   },
   chatte: {
     bulle: 'Bienvenue,<br>aventurier !', forme: { l: 154, h: 76, dx: 7 },
@@ -187215,7 +187270,7 @@ const PAROLES = {
 
 const ASTUCES = [
   'Quatre mages t\'attendent : clique sur ton portrait pour les découvrir.',
-  'Chaque étape terminée donne une essence de runes, même en rejouant la même. Il en faut 5 pour un nouveau mage.',
+  'Chaque étape terminée donne une essence de runes, même en rejouant la même. Il en faut 5 pour un nouveau mage, et aussi aux rangs 10 et 20 de chaque équipement.',
   'Parle aux PNJ pour débloquer des récompenses et des quêtes !',
   'Reste sur un autel noir et or pour éveiller son gardien : le tuer fait venir les boss 1 min 15 plus tôt. Trois autels allument le portail des chevaliers.',
   'Cherche les statues : l\'Archimage est courant, le Dragon est rarissime. Leur bonus dure toute l\'expédition.',
@@ -187226,11 +187281,11 @@ const ASTUCES = [
   'Tu as une manette ? Branche-la : elle marche en partie et dans les menus.',
   'Clique sur le panneau d\'affichage pour voir les missions du monde.',
   'L\'or ramassé en partie est rapporté au bourg, même en cas de défaite.',
-  'Les mini-boss et les boss donnent des gemmes : le Sage Hulotte en raffole.',
+  'Les mini-boss et les boss donnent des cristaux violets, 4 élites vaincues aussi, et plus l\'étape est haute, plus le boss en donne. Le Sage Hulotte en raffole.',
   'Tue 5 élites pendant une expédition pour ouvrir l\'emplacement légendaire : 3 runes puissantes, une seule à garder.',
   'Monte ton niveau de compte : le Sage Hulotte te vendra de nouvelles armes aux niveaux 5, 7, 10 et 15.',
   'Les objets sont dans les coffres, posés au hasard sur la carte. Les violets sont très puissants, et les jaunes sont légendaires.',
-  'Les dégâts de tes armes montent en partie. Le nombre et la taille des attaques s\'achètent chez le Sage Hulotte.',
+  'Les dégâts de tes armes montent en partie. Le nombre et la taille des attaques s\'achètent chez le Sage Hulotte, en cristaux violets.',
   'En partie, tu as 3 emplacements d\'armes et 3 de runes : choisis bien !',
 ];
 
@@ -187374,7 +187429,7 @@ class MenusBourg {
     const lignes = [];
     if (q) lignes.push(`<div class="sq-ligne${this.profil.accomplie(q) ? ' pret' : ''}"><span>- ${q.titre}</span><b>(${this.profil.progres(q)}/${q.but})</b></div>`);
     const nm = this.profil.missionsAReclamer();
-    const prochaine = REGLAGES.missionsMonde.find((m) => !this.profil.accomplie(m));
+    const prochaine = this.profil.missionsVisibles().find((m) => !this.profil.accomplie(m));
     if (prochaine) lignes.push(`<div class="sq-ligne"><span>- ${prochaine.titre}</span><b>(${fmt(this.profil.progres(prochaine))}/${fmt(prochaine.but)})</b></div>`);
     const nc = this.profil.chassesAReclamer();
     if (nc) lignes.push(`<div class="sq-ligne pret"><span>- Chasses à réclamer</span><b>${nc}</b></div>`);
@@ -187539,10 +187594,11 @@ class MenusBourg {
     if (contenu.apres) contenu.apres(corps);
   }
 
-  prixHtml(or, gemmes) {
+  prixHtml(or, gemmes, essences) {
     const parts = [];
     if (or) parts.push(`${fmt(or)} <span class="piece"></span>`);
     if (gemmes) parts.push(`${gemmes} <img class="icone-gemme" src="${this.icones.gemme}" alt="">`);
+    if (essences) parts.push(`${essences} <img class="icone-gemme" src="${this.icones.essence}" alt="essence de runes">`);
     return parts.join(' ');
   }
 
@@ -187573,10 +187629,10 @@ class MenusBourg {
   }
 
   // ------------------------------------------------------------------ armes (Sage Hulotte)
-  // Ouverture des armes (niveau de compte + gemmes), puis effets (nombre, taille…)
+  // Ouverture des armes (niveau de compte + cristaux), puis effets (nombre, taille…)
   listeArmes() {
     const S = REGLAGES.progressionArmes, pr = this.profil, d = pr.d;
-    const intro = `<div class="texte-info">Ici, tu améliores l'<b>effet</b> de tes armes pour toujours : plus de projectiles, des attaques plus grandes… Leurs <b>dégâts</b> montent en partie, avec tes choix de niveau. Au rang d'effet maximum s'ouvre la <b>surcharge</b> : un petit bonus de dégâts permanent, sans limite. Une arme verrouillée n'apparaît jamais en partie.</div>`;
+    const intro = `<div class="texte-info">Ici, tu améliores l'<b>effet</b> de tes armes pour toujours : plus de projectiles, des attaques plus grandes… Chaque rang se paie en <b>cristaux violets</b>, gagnés sur les élites, les mini-boss et les boss. Leurs <b>dégâts</b> montent en partie, avec tes choix de niveau. Au rang d'effet maximum s'ouvre la <b>surcharge</b> : un petit bonus de dégâts permanent, sans limite, payé en or et en cristaux (avec des essences de runes tous les 10 niveaux). Une arme verrouillée n'apparaît jamais en partie.</div>`;
     // Le mage joué montre ses propres sorts : les effets achetés valent pour tous
     const sorts = mageDe(d.mage).sorts;
     return intro + S.ordre.map((id) => {
@@ -187586,8 +187642,8 @@ class MenusBourg {
       let bouton;
       if (niveau) bouton = `<div class="verrou-niveau"><img src="${iconePixel('cadenas', 'objet')}" alt="Verrouillé"><b>Niveau ${niveau}</b></div>`;
       else {
-        const peut = d.or >= prix.or && d.gemmes >= prix.gemmes;
-        bouton = `<button class="btn-achat" data-action="arme" data-cle="${id}" ${peut ? '' : 'disabled'}>${plein ? 'Surcharger' : n ? 'Améliorer' : 'Débloquer'}<br>${this.prixHtml(prix.or, prix.gemmes)}</button>`;
+        const peut = d.or >= prix.or && d.gemmes >= prix.gemmes && d.essences >= (prix.essences || 0);
+        bouton = `<button class="btn-achat" data-action="arme" data-cle="${id}" ${peut ? '' : 'disabled'}>${plein ? 'Surcharger' : n ? 'Améliorer' : 'Débloquer'}<br>${this.prixHtml(prix.or, prix.gemmes, prix.essences)}</button>`;
       }
       let texte = def.texte;
       if (n > 1) texte += `<br>Rang ${n} : ${def.effets[n - 2].texte}`;
@@ -187625,7 +187681,7 @@ class MenusBourg {
   contenuForge() {
     const F = REGLAGES.forge, d = this.profil.d;
     const html = PIECES_FORGE.map((id) => {
-      const rang = d.forge[id], max = rang >= F.rangMax, prix = this.profil.prixForge(id);
+      const rang = d.forge[id], max = rang >= F.rangMax, prix = this.profil.prixForge(id), essences = this.profil.essencesForge(id);
       const info = INFOS_FORGE[id];
       const pips = Array.from({ length: F.rangMax }, (_, k) => `<i class="${k < rang ? 'on' : ''}"></i>`).join('');
       const actuel = rang ? effetForge(id, rang) : 'Aucun bonus';
@@ -187633,7 +187689,7 @@ class MenusBourg {
       return this.carteObjet({
         icone: iconeForge(id), titre: info.nom, texte: `${actuel}<br><span class="suivant">${suivant}</span>`,
         pied: `<small>Rang ${rang} / ${F.rangMax}</small><div class="pips fins">${pips}</div>`,
-        bouton: max ? '<span class="etat-ok">Max</span>' : `<button class="btn-achat" data-action="forge" data-cle="${id}" ${d.or >= prix ? '' : 'disabled'}>Améliorer<br>${this.prixHtml(prix)}</button>`,
+        bouton: max ? '<span class="etat-ok">Max</span>' : `<button class="btn-achat" data-action="forge" data-cle="${id}" ${d.or >= prix && d.essences >= essences ? '' : 'disabled'}>Améliorer<br>${this.prixHtml(prix, 0, essences)}</button>`,
       });
     }).join('');
     return { titre: 'Forge et équipement', onglets: ['Équipement'], html };
@@ -187737,7 +187793,7 @@ class MenusBourg {
   contenuMissions() {
     const d = this.profil.d;
     const html = `<div class="intro-missions">Le bourg affiche ici les besoins du monde. Ces missions avancent toutes seules pendant tes expéditions.</div>
-      <div class="tableau-missions">${REGLAGES.missionsMonde.map((m, i) => {
+      <div class="tableau-missions">${this.profil.missionsVisibles().map((m, i) => {
         const finie = d.missionsFinies.includes(m.id);
         const prog = this.profil.progres(m);
         const pret = !finie && this.profil.accomplie(m);
@@ -187746,8 +187802,8 @@ class MenusBourg {
           <i class="punaise"></i><b>${m.titre}</b><p>${m.texte}</p>
           <div class="barre"><div style="width:${(100 * prog) / m.but}%"></div><span>${fmt(prog)} / ${fmt(m.but)}</span></div>
           <div class="note-pied">${finie ? '<span class="tampon">Accomplie</span>'
-            : pret ? `<button class="btn-achat" data-action="mission" data-cle="${m.id}">Réclamer ${this.prixHtml(m.or, m.gemmes)}</button>`
-              : `<span class="recompense">${this.prixHtml(m.or, m.gemmes)}</span>`}</div></div>`;
+            : pret ? `<button class="btn-achat" data-action="mission" data-cle="${m.id}">Réclamer ${this.prixHtml(m.or, m.gemmes, m.essences)}</button>`
+              : `<span class="recompense">${this.prixHtml(m.or, m.gemmes, m.essences)}</span>`}</div></div>`;
       }).join('')}</div>`;
     return { titre: 'Missions du monde', html };
   }
@@ -187830,7 +187886,7 @@ class MenusBourg {
       ${EQUILIBRAGE.role ? this.menuDeveloppeur() : `<div class="texte-info">${this.profil.modeTest ? '<b>Mode test actif.</b> Ta vraie progression est à l\'abri.' : 'Le mode test donne toutes les ressources, sans toucher à ta vraie progression.'}</div>
       ${this.profil.modeTest ? '<button class="bouton secondaire" data-action="testRemplir">Refaire le plein</button> <button class="bouton secondaire" data-action="testQuitter">Quitter le mode test</button>' : '<button class="bouton secondaire" data-action="testActiver">Activer le mode test</button>'}`}
       <div class="texte-info">Version ${NOUVEAUTES[0].id} du jeu. <button class="bouton secondaire" data-action="nouveautes">Voir les nouveautés</button></div>
-      <div class="texte-info">La progression (or, gemmes, essences, achats, quêtes) est enregistrée dans ce navigateur. S'il est vidé, elle est perdue : copie ton code de temps en temps.${this.profil.modeTest ? '' : ' <button class="bouton secondaire" data-action="sauvegarde">Voir mon code</button>'}</div>
+      <div class="texte-info">La progression (or, cristaux, essences, achats, quêtes) est enregistrée dans ce navigateur. S'il est vidé, elle est perdue : copie ton code de temps en temps.${this.profil.modeTest ? '' : ' <button class="bouton secondaire" data-action="sauvegarde">Voir mon code</button>'}</div>
       <button class="bouton secondaire" data-action="effacer">${this.confirmation ? 'Confirmer : tout effacer ?' : 'Effacer la progression'}</button>`;
     return {
       titre: 'Paramètres', html,
@@ -188034,20 +188090,20 @@ class MenusBourg {
       return;
     }
     if (type === 'potion') { ok = pr.acheterPotion(cle); msg = ok ? `${INFOS_POTIONS[cle].nom} achetée !` : 'Pas assez d\'or.'; }
-    else if (type === 'forge') { ok = pr.ameliorerForge(cle); msg = ok ? `${INFOS_FORGE[cle].nom} : rang ${pr.d.forge[cle]} !` : 'Pas assez d\'or.'; }
+    else if (type === 'forge') { ok = pr.ameliorerForge(cle); msg = ok ? `${INFOS_FORGE[cle].nom} : rang ${pr.d.forge[cle]} !` : 'Pas assez de ressources.'; }
     else if (type === 'arme') {
       ok = pr.ameliorerArme(cle);
       const n = pr.rangArme(cle);
       const nom = CATALOGUE[mageDe(pr.d.mage).sorts.find((s) => CATALOGUE[s].place === cle) || cle].nom;
       msg = !ok ? 'Pas assez de ressources.' : n === 1 ? `${nom} débloquée : elle peut apparaître en partie !` : pr.surcharge(cle) ? `${nom} : surcharge ${pr.surcharge(cle)} !` : `${nom} : effet au rang ${n} !`;
     } else if (type === 'debloquerMage') { ok = pr.debloquerMage(cle); msg = ok ? `${MAGES[cle].nom} est débloqué !` : 'Pas assez d\'essences de runes.'; }
-    else if (type === 'pouvoir') { ok = pr.debloquer(cle); msg = ok ? `Rune ${CATALOGUE[cle].nom} débloquée !` : 'Pas assez de gemmes.'; }
+    else if (type === 'pouvoir') { ok = pr.debloquer(cle); msg = ok ? `Rune ${CATALOGUE[cle].nom} débloquée !` : 'Pas assez de cristaux violets.'; }
     else if (type === 'quete') {
       const q = REGLAGES.quetesPnj.find((x) => x.id === cle);
       ok = pr.reclamerQuete(q); msg = ok ? 'Récompense reçue !' : '';
     } else if (type === 'chasse' || type === 'chasseTout') {
       const r = type === 'chasse' ? pr.reclamerChasses([cle]) : pr.reclamerChasses();
-      ok = r.n > 0; msg = ok ? `Chasse récompensée : +${fmt(r.or)} or${r.gemmes ? `, +${r.gemmes} gemme${r.gemmes > 1 ? 's' : ''}` : ''} !` : '';
+      ok = r.n > 0; msg = ok ? `Chasse récompensée : +${fmt(r.or)} or${r.gemmes ? `, +${r.gemmes} ${r.gemmes > 1 ? 'cristaux violets' : 'cristal violet'}` : ''} !` : '';
     } else if (type === 'mission') {
       const m = REGLAGES.missionsMonde.find((x) => x.id === cle);
       ok = pr.reclamerMission(m); msg = ok ? 'Mission accomplie : récompense reçue !' : '';
@@ -189991,6 +190047,7 @@ class Jeu {
     this.carteDepart = numero;
     this.butin = { or: 0, gemmes: 0, elites: 0, miniBoss: 0, boss: 0, objets: 0, especes: {} };
     this.premiereCarte = true;
+    this.elitesCristal = 0;              // élites comptées pour les cristaux violets
     // Potions emportées depuis la sacoche du bourg
     const P = REGLAGES.potions;
     for (const id of POTIONS) this.sacoche[id] = Math.min(this.profil.d.potions[id], P.maxParPartie);
@@ -190297,7 +190354,8 @@ class Jeu {
     if (e.autel) this.autelsEvenement.gardienTue(e);
     const r = this.ramassables;
     if (e.cfg.xp > 0) r.lacherXp(e.x, e.z, e.cfg.xp);
-    if (!e.boss && !e.elite && Math.random() < REGLAGES.or.chanceParEnnemi) r.lacherOr(e.x, e.z, 1);
+    const multOr = this.multDragon('or');
+    if (!e.boss && !e.elite && Math.random() < REGLAGES.or.chanceParEnnemi) r.lacherOr(e.x, e.z, multOr);
     if (Math.random() < REGLAGES.soin.chanceCoeur) r.lacherCoeur(e.x, e.z);
     if (e.fantome) this.fantome.vaincu(e);
     else if (e.loup) this.tom.loupTue(e);
@@ -190305,24 +190363,27 @@ class Jeu {
       this.butin.elites++;
       const E = REGLAGES.legendaire.elites, n = ++this.elitesTuees;
       if (n < E) this.ui.notifier(`Rune légendaire : ${n} / ${E} élites`);
-      if (!e.sansButin) r.lacherOr(e.x, e.z, REGLAGES.or.elite);
+      if (!e.sansButin) r.lacherOr(e.x, e.z, REGLAGES.or.elite * multOr);
+      const parCristal = REGLAGES.bourg.elitesParCristal;
+      if (!e.sansButin && parCristal && ++this.elitesCristal % parCristal === 0) { this.butin.gemmes++; this.ui.notifier(`${parCristal} élites vaincues : un cristal violet !`); }
       if (!e.sansButin && this.butinCoffre(e, REGLAGES.coffres.chanceElite)) this.ui.notifier("L'élite laisse un coffre !");
     }
     if (e.role === 'miniBoss') {
       this.butin.miniBoss++;
       this.butin.gemmes += REGLAGES.bourg.gemmesMiniBoss;
-      r.lacherOr(e.x, e.z, REGLAGES.or.miniBoss);
+      r.lacherOr(e.x, e.z, REGLAGES.or.miniBoss * multOr);
       const coffre = this.butinCoffre(e, REGLAGES.coffres.chanceMiniBoss);
-      this.ui.notifier(`Mini-boss vaincu : ${coffre ? 'un coffre et ' : ''}une gemme !`);
+      this.ui.notifier(`Mini-boss vaincu : ${coffre ? 'un coffre et ' : ''}un cristal violet !`);
       this.effets.flash(e.x, e.y, e.z, 60);
       this.cameraJeu.secouer(0.6);
     }
     if (e.role === 'boss') {
       this.bossVaincu = true;
       this.butin.boss++;
-      this.butin.gemmes += REGLAGES.bourg.gemmesBoss;
-      r.lacherOr(e.x, e.z, REGLAGES.or.boss);
-      this.ui.notifier('Boss final vaincu !');
+      const B = REGLAGES.bourg, cristaux = Math.min(B.gemmesBossMaxi, B.gemmesBoss + B.gemmesBossParEtape * (this.numeroCarte - 1)) * (this.portails.dansSalle ? B.gemmesBossSalle : 1);
+      this.butin.gemmes += cristaux;
+      r.lacherOr(e.x, e.z, REGLAGES.or.boss * multOr);
+      this.ui.notifier(`Boss final vaincu : ${cristaux} cristaux violets !`);
       this.effets.flash(e.x, e.y, e.z, 80);
       this.cameraJeu.secouer(1);
       this.finDans = 3;
