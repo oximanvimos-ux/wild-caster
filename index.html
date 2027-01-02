@@ -175,6 +175,7 @@
   /* boussole : flèches autour du chat */
   #boussole { position: absolute; left: 50%; top: 52%; }
   .fleche { position: absolute; width: 60px; margin: -14px 0 0 -30px; text-align: center; --rarete: #b4bac2; color: color-mix(in srgb, var(--rarete) 65%, #fff); font-size: 13px; font-weight: 900; text-shadow: 1px 1px 0 #000, -1px 0 0 #000, 0 -1px 0 #000; filter: drop-shadow(0 0 5px color-mix(in srgb, var(--rarete) 70%, transparent)); }
+  #guide { width: 140px; margin: -32px 0 0 -70px; font-size: 16px; white-space: nowrap; } #guide i { width: 42px; height: 42px; } #guide svg { width: 30px; height: 30px; vertical-align: middle; margin-right: 4px; }
   .fleche i { display: block; width: 26px; height: 26px; margin: 0 auto 2px; background: color-mix(in srgb, var(--rarete) 25%, #0c0a12); clip-path: polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
   .fleche i::after { content: ''; display: block; width: 100%; height: 100%; background: linear-gradient(90deg, color-mix(in srgb, var(--rarete) 55%, #fff) 50%, var(--rarete) 50%); transform: scale(.7); clip-path: inherit; }
   .combo { font-size: 11px; font-weight: 900; text-transform: uppercase; background: #ffcf4a; color: #5a2a00; border: 2px solid var(--bord); padding: 2px 6px; }
@@ -842,7 +843,7 @@
   <div id="morceau-hud" class="morceau"><span class="morceau-note" aria-hidden="true">♪</span><span class="morceau-titre"></span><button tabindex="-1" title="Musique suivante (N)" aria-label="Musique suivante"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5l11 7-11 7zM16 5h4v14h-4z"/></svg><kbd>N</kbd></button></div>
   <div id="sac-ferme"><b id="sac-nombre"></b><kbd class="touche-r">R</kbd></div>
   <div id="sac"><div id="objets"></div><kbd class="touche-r">R</kbd></div>
-  <div id="boussole"></div>
+  <div id="boussole"><div id="guide" class="fleche cache"><i></i><svg viewBox="0 0 24 24" aria-hidden="true"></svg><span id="guide-texte"></span></div></div>
   <div id="equipement">
     <div id="combos"></div>
     <div id="emplacements-arme" class="groupe-emplacements"></div>
@@ -161451,9 +161452,10 @@ const REGLAGES = {
     poidsNouveau: 1.0,           // chance relative d'une nouvelle arme ou rune
     poidsAmelioration: 1.4,      // chance relative d'améliorer ce qu'on possède
     soin: 0.3,                   // soin proposé quand tout est au maximum (part de la vie)
-    // Refuser un choix : prix en or de la partie, multiplié par « hausse » à chaque refus de l'expédition, et niveaux perdus
+    // Refuser un choix : niveaux perdus, et prix en or de la partie, multiplié par « hausse » à chaque refus de l'expédition.
+    // Les « sansOr » premiers refus ne coûtent que les niveaux
     // Le mage rapetisse de « rapetisse » par niveau sous le plus haut atteint, sans descendre sous « tailleMini » (parts de sa taille)
-    passer: { prix: 25, hausse: 2, niveaux: 5, rapetisse: 0.02, tailleMini: 0.5 },
+    passer: { sansOr: 1, prix: 25, hausse: 2, niveaux: 5, rapetisse: 0.02, tailleMini: 0.5 },
   },
   legendaire: { elites: 15, niveau: 25, choix: 3 },   // élites à tuer dans l'expédition ET niveau à avoir ; runes légendaires proposées (au hasard)
   moisson: { tousLes: 100, gain: 0.01 },   // rune Moisson : +1 % de dégâts tous les 100 monstres tués depuis qu'on la porte
@@ -161468,6 +161470,10 @@ const REGLAGES = {
     ecartButin: 3.5,             // idem pour un coffre laissé par un ennemi ou par Tom
     candidats: 12,               // endroits comparés avant de choisir (plus = plus régulier)
     essais: 1500,
+    // Forêt : places tirées au sort à chaque carte (emplacements.js)
+    hasard: true,                // false : toujours aux mêmes places
+    depart: { grand_autel: [35, 130], tom: [40, 75], statue: [22, 130], autel: [22, 130], coffre: [18, 130], cache: [30, 130] },      // distance au point de départ [min, max]
+    semblables: { grand_autel: 75, tom: 0, statue: 45, autel: 45, coffre: 35, cache: 45 },      // écart visé entre deux lieux du même genre
   },
   // Coffres : seule source d'objets sur la carte (avec les autels). La « chance de
   // trouver des coffres » (Fortune, Chaos) multiplie leur nombre et les chances des
@@ -161603,10 +161609,11 @@ const REGLAGES = {
   // Tom, attaché à un poteau : le délivrer à temps, sinon il devient loup-garou (voir ennemis.loup)
   tom: {
     delai: 300,               // secondes de partie avant la transformation (5 min)
-    duree: 4,                 // secondes à rester près de lui pour couper ses cordes
-    rayon: 3,                 // taille de la zone autour du poteau
+    duree: 30,                // secondes à rester près de lui pour couper ses cordes : délivré, il donne la clé du portail des chevaliers
+    perte: 0.5,               // hors de la zone, la jauge redescend à cette vitesse (1 = aussi vite qu'elle monte)
+    rayon: 6,                 // taille de la zone autour du poteau
     distance: [35, 75],       // distance du poteau au point de départ
-    distanceMessage: 10,
+    distanceMessage: 12,
     or: 25,                   // or laissé par Tom délivré (avec un coffre)
     orLoup: 40,               // or laissé par le loup-garou
   },
@@ -161622,7 +161629,7 @@ const REGLAGES = {
       or: 2,                       // or laissé par les ennemis (nombre entier)
       intervalle: 20, groupe: 6,   // monstres qui sortent devant le portail : toutes les 20 s, 6 à la fois
     },
-    // Chevaliers : allumé après « autels » autels d'événement, tant que le boss n'est pas arrivé
+    // Chevaliers : allumé avec la clé de Tom et « autels » gardiens d'autel vaincus, tant que le boss n'est pas arrivé
     boss: {
       autels: 3,
       taille: 2,              // boss deux fois plus grand
@@ -162316,6 +162323,8 @@ __defs["src/donnees/objets.js"] = function (__e) {
 //  « niveaux », l'objet se cumule sans limite.
 //  Une valeur part de « cle » au niveau 1 et gagne « cleParNiveau » à chaque
 //  niveau ; un tableau donne directement la valeur de chaque niveau.
+//  « cleCourbe » remplace « cleParNiveau » quand la montée ralentit : des points
+//  [niveau, multiple de la valeur du niveau 1], reliés en ligne droite.
 //  « bonus » : bonus de stat permanent, par niveau.
 //  « statActive » : stat augmentée de « bonusActif » pendant l'effet (« duree »).
 //  texte(n, o) : effet affiché au niveau n (o = la fiche).
@@ -162329,7 +162338,15 @@ const pct = (v) => `${String(Math.round(v * 1000) / 10).replace('.', ',')}\u00a0
 const nb = (v) => String(Math.round(v * 10) / 10).replace('.', ',');
 // Valeur au niveau n
 function valeurObjet(o, cle, n) {
-  const v = o[cle];
+  const v = o[cle], courbe = o[cle + 'Courbe'];
+  if (courbe) {
+    let [n0, k0] = [1, 1];
+    for (const [n1, k1] of courbe) {
+      if (n <= n1) return v * (k0 + (k1 - k0) * (n - n0) / (n1 - n0));
+      [n0, k0] = [n1, k1];
+    }
+    return v * k0;
+  }
   return Array.isArray(v) ? v[Math.min(n, v.length) - 1] : v + (o[cle + 'ParNiveau'] || 0) * (n - 1);
 }
 
@@ -162364,8 +162381,9 @@ const OBJETS = {
     texte: (n, o) => `Bloque un coup toutes les ${nb(valeurObjet(o, 'delai', n))} s.`,
   },
   petard: {
-    nom: 'Pétard', rarete: 'epique', poids: 1, niveaux: 20,
-    chance: 0.05, chanceParNiveau: 0.05, degats: 35, rayon: 3, meche: 0.12,
+    nom: 'Pétard', rarete: 'epique', poids: 1, niveaux: 100,
+    // 5 % au niveau 1, 25 % au 5, 45 % au 10, 60 % au 20, 75 % au 40, puis très lentement 100 % au 100
+    chance: 0.05, chanceCourbe: [[5, 5], [10, 9], [20, 12], [40, 15], [100, 20]], degats: 35, rayon: 3, meche: 0.12,
     texte: (n, o) => `${pct(valeurObjet(o, 'chance', n))} de chance qu'un ennemi tué explose.`,
   },
   phenix: {
@@ -172452,15 +172470,39 @@ __e.Statues = Statues;
 };
 __defs["src/poiForet.js"] = function (__e) {
 // Forêt : remet en jeu les points d'intérêt à chaque carte (appelé par portails.js, avant la préparation des autels, statues, Tom et coffres).
-// Les places viennent de assets/map/poi/pose.json et ne changent pas. Seuls le type des statues et les coffres (coffres.js) sont tirés au sort.
-const { REGLAGES } = __req("src/reglages.js");
+// Les places sont tirées au sort (emplacements.js), sauf les portails ; celles de assets/map/poi/pose.json servent si le tirage échoue. Le type des statues et les coffres (coffres.js) aussi sont tirés.
 const { STATUES } = __req("src/donnees/statues.js");
 const { tirerTypes } = __req("src/statues.js");
 const { creerAleatoire } = __req("src/utils.js");
 
 const TYPE_PORTAIL = { difficulte: 'dragon', boss: 'boss' }, RAYON_PORTAIL = 8;
 
+const TIRAGES = 12, PERTE = 160;      // essais, et cases de 1 m² coupées du reste qu'on accepte en plus des pieds des objets
+
 function preparerPoi(carte) {
+  const rnd = creerAleatoire((carte.graine || 1) ^ 0x5eed), E = carte.emplacements;
+  for (let n = 0; n <= TIRAGES; n++) {
+    if (E) {
+      const poi = carte.decorForet.poi, tombe = carte.jeu.fantome.obstacle, prises = carte.decorForet.portails.liste.map((m) => ({ x: m.position.x, z: m.position.z, rayon: RAYON_PORTAIL }));
+      if (tombe) prises.push({ x: tombe.x, z: tombe.z, rayon: 3 });
+      carte.origine ||= Object.fromEntries(poi.liste.filter((p) => !p.depot).map((p) => [p.id, { x: p.x, y: p.y, z: p.z, rot: p.rot, normale: p.normale, creux: p.creux }]));
+      const places = n < TIRAGES ? E.tirer(poi.liste.filter((p) => !p.depot), prises, rnd) : carte.origine;
+      if (!places) continue;
+      poi.deplacer(places);
+    }
+    installer(carte);
+    if (!E || n === TIRAGES || circule(carte)) return;
+    carte.ajoutes.length = 0;
+  }
+}
+
+// On peut aller partout : aucun lieu enfermé, aucun passage bouché par un objet
+function circule(carte) {
+  const libres = carte.normal.principal.reduce((n, v) => n + v, 0);
+  return carte.reliees - libres < PERTE + carte.decorForet.poi.obstacles.reduce((s, o) => s + Math.PI * (o.r + 1) ** 2, 0) && carte.poi.every((p) => p.type === 'portail' || p.type === 'tombe' || [0, 1, 2, 3, 4, 5, 6, 7].filter((k) => carte.relie(p.x + Math.cos(k * 0.785) * (p.rayon + 1.5), p.z + Math.sin(k * 0.785) * (p.rayon + 1.5))).length >= 5);
+}
+
+function installer(carte) {
   const poi = carte.decorForet.poi, rnd = creerAleatoire(carte.graine || 1);
   const de = (type) => poi.liste.filter((p) => p.type === type && !p.depot), lieu = (p) => ({ id: p.id, x: p.x, y: p.y, z: p.z, angle: p.rot });
   carte.portails = carte.decorForet.portails.liste.map((modele) => ({ type: TYPE_PORTAIL[modele.id], x: modele.position.x, y: modele.position.y, z: modele.position.z, angle: Math.atan2(modele.face.x, modele.face.z), modele }));
@@ -172476,7 +172518,7 @@ function preparerPoi(carte) {
     ...carte.autels.map((p) => ({ type: 'autel', x: p.x, z: p.z, rayon: 1.8 })),
     ...carte.estrades.map((p) => ({ type: 'evenement', x: p.x, z: p.z, rayon: 5.5 })),
     ...carte.statues.map((p) => ({ type: 'statue', x: p.x, z: p.z, rayon: STATUES[p.type].rayon })),
-    ...(tom ? [{ type: 'tom', x: tom.x, z: tom.z, rayon: REGLAGES.tom.rayon }] : []),
+    ...(tom ? [{ type: 'tom', x: tom.x, z: tom.z, rayon: 3 }] : []),
   ];
   // Tombe de la dernière partie (fantome.js)
   const tombe = carte.jeu.fantome.obstacle;
@@ -172932,7 +172974,7 @@ __defs["src/portails.js"] = function (__e) {
 // Les deux portails du centre de la carte, et la salle de boss (REGLAGES.portails).
 //  - Dragon : s'allume si la zone a déjà été battue. Le traverser lève la Lune de sang
 //    (luneDeSang.js) jusqu'à la fin de l'étape ; il ne téléporte pas.
-//  - Chevaliers : s'allume quand assez d'autels d'événement ont été activés. Le traverser
+//  - Chevaliers : s'allume avec la clé de Tom (tom.js) et assez de gardiens d'autel vaincus. Le traverser
 //    mène à la salle du boss ; une fois vaincu, retour au portail et carte gagnée.
 // Modèles : modele-portails/source (Blender). Matériaux : TSL, comme le reste du jeu.
 const THREE = __req("vendor/three/three.webgpu.js");
@@ -173285,7 +173327,17 @@ class Portails {
 
   verifier() {
     this.allumer('dragon', this.dragonActif || this.zoneBattue || !!this.toutAllume);
-    this.allumer('boss', this.bossAttendu && (this.autels >= REGLAGES.portails.boss.autels || !!this.toutAllume));
+    this.allumer('boss', this.bossAttendu && ((this.jeu.tom.cle && this.autels >= REGLAGES.portails.boss.autels) || !!this.toutAllume));
+  }
+
+  // Ce que montre la flèche (interface.js) une fois la clé ou les autels obtenus : ce qui manque encore, puis le portail
+  get guide() {
+    const j = this.jeu, p = j.joueur;
+    if (this.dansSalle || !this.bossAttendu) return null;
+    const vers = (type, o) => ({ type, x: o.x, z: o.z, d: Math.hypot(o.x - p.x, o.z - p.z) });
+    if (this.estAllume('boss')) return vers('portail', this.portail('boss'));
+    if (j.tom.cle) return j.carte.estrades.filter((a) => !a.valide).map((a) => vers('autel', a.etat === 'combat' ? a.gardien : a)).sort((a, b) => a.d - b.d)[0] || null;
+    return this.autels >= REGLAGES.portails.boss.autels && j.tom.etat === 'attache' ? vers('tom', j.tom.poteau) : null;
   }
 
   // ------------------------------------------------------------------ mise à jour
@@ -173339,7 +173391,9 @@ class Portails {
       return this.estAllume('dragon') ? `Lune de sang : traverse le portail. Score x${n(P.dragon.score)}, or x${n(P.dragon.or)}` : 'Portail de la Lune de sang éteint : bats d\'abord le boss de cette étape une fois';
     }
     if (this.estAllume('boss')) return `Traverse le portail : affronte le boss sur son terrain, score de l’étape x${n(P.boss.score)}`;
-    return this.bossAttendu ? `Portail des chevaliers : autels activés ${Math.min(this.autels, P.boss.autels)} / ${P.boss.autels}` : 'Portail des chevaliers éteint : le boss est déjà sur la carte';
+    const tom = this.jeu.tom, cle = tom.cle ? 'clé obtenue' : tom.etat === 'attache' ? 'délivre Tom pour avoir la clé' : null;
+    if (this.bossAttendu && !cle) return 'Portail des chevaliers fermé : la clé est perdue. Le boss viendra sur la carte';
+    return this.bossAttendu ? `Portail des chevaliers : ${cle}, gardiens d'autel vaincus ${Math.min(this.autels, P.boss.autels)} / ${P.boss.autels}` : 'Portail des chevaliers éteint : le boss est déjà sur la carte';
   }
 
   // Le pied du plateau arrête le mage : il monte par un escalier, ou saute dessus en dash
@@ -174203,6 +174257,155 @@ class SolForet {
 __e.SolForet = SolForet;
 
 };
+__defs["src/placement.js"] = function (__e) {
+// Outils de placement : espace libre autour d'un point d'intérêt et relief du sol.
+
+const TOURS = 12;
+
+// Espace libre entre un cercle (x, z, rayon) et le POI le plus proche
+function espaceLibre(carte, x, z, rayon, liste = carte.poi) {
+  let min = Infinity;
+  for (const p of liste) min = Math.min(min, Math.hypot(p.x - x, p.z - z) - p.rayon - rayon);
+  return min;
+}
+
+// Dénivelé du sol sous un disque : { ecart, moyenne }
+function relief(carte, x, z, rayon) {
+  let bas = carte.hauteur(x, z), haut = bas, somme = 0;
+  for (let k = 0; k < TOURS; k++) {
+    const a = (k / TOURS) * Math.PI * 2, h = carte.hauteur(x + Math.cos(a) * rayon, z + Math.sin(a) * rayon);
+    bas = Math.min(bas, h); haut = Math.max(haut, h); somme += h;
+  }
+  return { ecart: haut - bas, moyenne: somme / TOURS };
+}
+
+__e.espaceLibre = espaceLibre;
+__e.relief = relief;
+
+};
+__defs["src/emplacements.js"] = function (__e) {
+// Forêt : places des points d'intérêt, tirées au sort à chaque carte (poiForet.js). Les deux portails, bâtis dans le relief, ne bougent pas.
+// Les règles viennent des places posées à la main : au bord d'un chemin, sol presque plat, rien autour, façade tournée vers le chemin.
+// Les clairières possibles sont cherchées une seule fois, au chargement ; un tirage ne fait que choisir parmi elles.
+const { REGLAGES } = __req("src/reglages.js");
+const { espaceLibre } = __req("src/placement.js");
+
+const PAS = 2, BORD = 105, TOUR = Math.PI * 2;
+// r : encombrement ; libre : rayon sans arbre ni rocher ; mur : distance au massif ou à l'eau ; chemin : distance au chemin [min, max] ; pente : dénivelé admis sous le pied
+const GENRES = {
+  grand_autel: { r: 5.5, pied: 4.9, libre: 6.7, mur: 7, chemin: [2, 30], pente: 1.3 },
+  tom: { r: 3, pied: 2, libre: 4.2, mur: 4, chemin: [4.5, 20], pente: 0.6 },
+  statue: { r: 2.7, pied: 2.1, libre: 4.2, mur: 3.5, chemin: [4.5, 25], pente: 0.6 },
+  autel: { r: 1.8, pied: 1.8, libre: 4.2, mur: 3, chemin: [4.5, 25], pente: 0.6 },
+  coffre: { r: 1.1, pied: 1.1, libre: 2.3, mur: 1.5, chemin: [2.5, 18], pente: 0.4 },
+  cache: { r: 1.1, pied: 1.1, libre: 1.8, mur: 1.5, chemin: [13, 60], pente: 0.5 },      // coffres cachés : loin des chemins
+};
+const genreDe = (p) => (p.cache ? 'cache' : p.type);
+const centile = (l, q) => { l.sort((a, b) => a - b); const k = (l.length - 1) * q, i = Math.floor(k); return l[i] + ((l[i + 1] ?? l[i]) - l[i]) * (k - i); };
+
+class Emplacements {
+  constructor(carte) {
+    this.carte = carte; this.sol = carte.sol;
+    this.chemins = Object.values(this.sol.plan.chemins).flat();
+    this.chercher();
+  }
+
+  // ------------------------------------------------------------------ une seule fois
+  chercher() {
+    const c = this.carte, s = this.sol, grille = new Map(), cle = (i, j) => i * 1000 + j, L = 12;
+    for (const o of c.decorForet.decor.obstacles) { const k = cle(Math.floor(o.x / L), Math.floor(o.z / L)); if (!grille.has(k)) grille.set(k, []); grille.get(k).push(o); }
+    const obstacle = (x, z) => {
+      let d = 9; const i0 = Math.floor(x / L), j0 = Math.floor(z / L);
+      for (let i = i0 - 1; i <= i0 + 1; i++) for (let j = j0 - 1; j <= j0 + 1; j++) for (const o of grille.get(cle(i, j)) || []) d = Math.min(d, Math.hypot(o.x - x, o.z - z) - o.r);
+      return d;
+    };
+    this.places = Object.fromEntries(Object.keys(GENRES).map((g) => [g, []]));
+    const portails = c.decorForet.portails.liste.map((p) => p.position);
+    for (let z = -BORD; z <= BORD; z += PAS) for (let x = -BORD; x <= BORD; x += PAS) {
+      const mur = s.distanceBord(x, z); if (mur < 1.5) continue;
+      const libre = obstacle(x, z); if (libre < 1.8 || !c.relie(x, z)) continue;
+      if (portails.some((p) => Math.hypot(p.x - x, p.z - z) < 20) || s.ponts.some((p) => Math.hypot(p.x - x, p.z - z) < p.longueur / 2 + 6)) continue;
+      let ch = null;
+      for (const [nom, G] of Object.entries(GENRES)) {
+        if (mur < G.mur || libre < G.libre || this.disque(x, z, G.pied, 12).ecart > G.pente) continue;
+        ch ||= this.cheminProche(x, z);
+        if (ch.d >= G.chemin[0] && ch.d <= G.chemin[1]) this.places[nom].push({ x, z, d0: Math.hypot(x, z), rot: this.facade(x, z, nom === 'grand_autel' && ch.d < 7 ? 8 : 0, ch) });
+      }
+    }
+  }
+
+  cheminProche(x, z) {
+    let b = null, d = Infinity;
+    for (const q of this.chemins) { const e = (q[0] - x) ** 2 + (q[1] - z) ** 2; if (e < d) { d = e; b = q; } }
+    return { x: b[0], z: b[1], d: Math.sqrt(d) };
+  }
+
+  // Tourné vers le chemin. Un grand autel posé au bord même du chemin regarde le chemin qui arrive, à « loin » mètres
+  facade(x, z, loin, ch) {
+    if (loin) { let m = Infinity; for (const q of this.chemins) { const e = Math.abs(Math.hypot(q[0] - x, q[1] - z) - loin); if (e < m) { m = e; ch = { x: q[0], z: q[1] }; } } }
+    return Math.atan2(ch.x - x, ch.z - z);
+  }
+
+  disque(x, z, r, n = 24) {
+    const l = [this.sol.hauteurDuSol(x, z)];
+    for (const k of [0.35, 0.7, 1]) for (let i = 0; i < n; i++) { const a = (i / n) * TOUR; l.push(this.sol.hauteurDuSol(x + Math.sin(a) * r * k, z + Math.cos(a) * r * k)); }
+    const bas = Math.min(...l), haut = Math.max(...l);
+    return { l, bas, haut, ecart: haut - bas };
+  }
+
+  // ------------------------------------------------------------------ pose : hauteur et inclinaison, comme tools/map/poi/poser_poi.py
+  poser(genre, q) {
+    const { x, z } = q, H = (a, b) => this.sol.hauteurDuSol(a, b);
+    if (genre === 'grand_autel') {      // l'escalier doit arriver sur un sol libre et à la bonne hauteur
+      const D = this.disque(x, z, 4.9);
+      for (const t of [0, 0.5, -0.5, 1, -1, 1.5, -1.5]) {
+        const rot = q.rot + t, sx = Math.sin(rot), cz = Math.cos(rot), y = H(x + sx * 5.7, z + cz * 5.7);
+        if (D.haut - y > 0.9 || y - D.bas > 0.4 || Math.abs(H(x + sx * 7.5, z + cz * 7.5) - y) > 0.5) continue;
+        if (this.sol.distanceBord(x + sx * 7.5, z + cz * 7.5) > 1.5 && !this.sol.obstaclesPres(x + sx * 7.5, z + cz * 7.5).some((o) => Math.hypot(o.x - x - sx * 7.5, o.z - z - cz * 7.5) < o.r + 1.4)) return { x, y, z, rot };
+      }
+      return null;
+    }
+    if (genre === 'tom') return { x, y: H(x, z), z, rot: q.rot };
+    if (genre === 'autel') return { x, y: centile(this.disque(x, z, 1.75).l, 0.82), z, rot: q.rot };
+    if (genre === 'statue') return { x, y: centile(this.disque(x, z, 1.9).l, 0.85), z, rot: q.rot };
+    // Coffre : penché avec le sol, 12° au plus
+    const c = Math.cos(q.rot), n = Math.sin(q.rot), l = [];
+    for (const a of [-1.1, 0, 1.1]) for (const b of [-0.7, 0, 0.7]) { const dx = a * c + b * n, dz = -a * n + b * c; l.push([dx, dz, H(x + dx, z + dz)]); }
+    let xx = 0, zz = 0, xz = 0, xh = 0, zh = 0;
+    for (const [a, b, h] of l) { xx += a * a; zz += b * b; xz += a * b; xh += a * h; zh += b * h; }
+    const det = xx * zz - xz * xz; let px = (xh * zz - zh * xz) / det, pz = (zh * xx - xh * xz) / det;
+    const pente = Math.hypot(px, pz), k = Math.min(1, Math.tan(Math.PI / 15) / Math.max(pente, 1e-6)); px *= k; pz *= k;
+    const reste = l.map(([a, b, h]) => h - px * a - pz * b), y = k === 1 ? reste.reduce((s, v) => s + v, 0) / 9 : centile([...reste], 0.75), m = Math.hypot(px, 1, pz);
+    return { x, y, z, rot: q.rot, normale: [-px / m, 1 / m, -pz / m], creux: y - Math.min(...reste) };
+  }
+
+  // ------------------------------------------------------------------ à chaque carte
+  // points : ceux de pose.json. prises : [{ x, z, rayon }] déjà là (portails, tombe). Rend { id: place }, ou null si le tirage n'aboutit pas
+  tirer(points, prises, rnd) {
+    const R = REGLAGES.poi, sortie = {}, faits = [...prises];
+    for (const genre of Object.keys(GENRES)) {
+      const G = GENRES[genre], E = genre === 'coffre' ? R.ecartCoffre : R.ecart, [min, max] = R.depart[genre], l = this.places[genre].filter((q) => q.d0 >= min && q.d0 <= max), freres = [];
+      for (const p of points.filter((o) => genreDe(o) === genre)) {
+        let choix = null, mieux = -1;
+        for (let n = 0, vus = 0; n < R.essais && vus < R.candidats; n++) {
+          const q = l[Math.floor(rnd() * l.length)];
+          if (!q || espaceLibre(this.carte, q.x, q.z, G.r, faits) < E) continue;
+          const d = Math.min(R.semblables[genre], ...freres.map((o) => Math.hypot(o.x - q.x, o.z - q.z))), pose = d > mieux && this.poser(genre, q);      // le plus loin des autres du même genre
+          if (d > mieux && !pose) continue;
+          vus++; if (pose) { choix = pose; mieux = d; }
+          if (d >= R.semblables[genre]) break;
+        }
+        if (!choix) return null;
+        sortie[p.id] = choix; freres.push(choix); faits.push({ x: choix.x, z: choix.z, rayon: G.r });
+      }
+    }
+    return sortie;
+  }
+}
+
+__e.Emplacements = Emplacements;
+
+};
 __defs["src/couleurs.js"] = function (__e) {
 // Courbe de couleurs utilisée pendant les parties. Comme la courbe « Neutral »
 // de Three.js, mais chaque couleur est adoucie séparément : les flammes très
@@ -174805,13 +175008,31 @@ async function chargerLumiere({ dossier = chemin('lumiere/'), pieces = null } = 
   }
   const echelleAmbiance = j.echelle?.ambiance ?? 1;
 
+  // Efface du sol calculé l'ombre d'objets qui ne sont plus là. zones = [[{ x, z, r }, …], …] : des disques par objet ; l'intérieur est refait à partir du bord
+  function effacer(zones) {
+    if (!prete) return;
+    const { data: d, width: T } = tuiles.image, px = (v) => Math.round((v / taille + 0.5) * T - 0.5), G = 4;      // calcul sur un point sur quatre, puis adouci
+    for (const disques of zones) {
+      const x0 = Math.max(0, px(Math.min(...disques.map((q) => q.x - q.r)) - 1)), x1 = Math.min(T - 1, px(Math.max(...disques.map((q) => q.x + q.r)) + 1)), y0 = Math.max(0, px(Math.min(...disques.map((q) => q.z - q.r)) - 1)), y1 = Math.min(T - 1, px(Math.max(...disques.map((q) => q.z + q.r)) + 1));
+      const w = Math.ceil((x1 - x0) / G) + 1, h = Math.ceil((y1 - y0) / G) + 1, v = new Float32Array(w * h * 4), dedans = (X, Y, m = 0) => disques.some((q) => Math.hypot((X + 0.5) / T * taille - taille / 2 - q.x, (Y + 0.5) / T * taille - taille / 2 - q.z) < q.r + m), trous = [], moyenne = [0, 0, 0, 0]; let n = 0;
+      for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) { const X = Math.min(T - 1, x0 + i * G), Y = Math.min(T - 1, y0 + j * G), k = (j * w + i) * 4; if (i && j && i < w - 1 && j < h - 1 && dedans(X, Y)) { trous.push(k); continue; } n++; for (let c = 0; c < 4; c++) moyenne[c] += v[k + c] = d[(Y * T + X) * 4 + c]; }
+      for (const k of trous) for (let c = 0; c < 4; c++) v[k + c] = moyenne[c] / n;
+      for (let t = 0; t < 260; t++) for (const k of trous) for (let c = 0; c < 4; c++) { const a = (v[k + c - 4] + v[k + c + 4] + v[k + c - w * 4] + v[k + c + w * 4]) / 4; v[k + c] += (a - v[k + c]) * 1.7; }
+      for (let Y = y0; Y <= y1; Y++) for (let X = x0; X <= x1; X++) {
+        if (!dedans(X, Y)) continue; const a = (X - x0) / G, b = (Y - y0) / G, i = Math.min(w - 2, a | 0), j = Math.min(h - 2, b | 0), fa = a - i, fb = b - j, k = (j * w + i) * 4;
+        for (let c = 0; c < 4; c++) d[(Y * T + X) * 4 + c] = Math.max(0, Math.min(255, Math.round((v[k + c] * (1 - fa) + v[k + c + 4] * fa) * (1 - fb) + (v[k + c + w * 4] * (1 - fa) + v[k + c + w * 4 + 4] * fa) * fb)));
+      }
+    }
+    tuiles.needsUpdate = true;
+  }
+
   // Pose la lune, la brume et le ciel dans la scène
   function installer(scene) { scene.add(lune, lune.target); scene.fog = new THREE.Fog(brume.couleur, brume.proche, brume.loin); scene.backgroundNode = ciel.fond; }
 
   const api = { dynamique: null,   // lumière des sorts et des ennemis, donnée par le jeu avant les matériaux (assemblage.js)
     lueurs: null,      // lueur des portails allumés, posée par pose_portails.js avant les matériaux
     direction, couleurLune, brume, ciel, prete, ambianceSol, luneSol, appliquerInstance,
-    appliquerSol, attributsInstances, installer, regler, suivre, lireSol, lune, eclairage, uDirection, uCouleur, uBrume, uZenith, uTeinte, uSang, contourSang, donnees: j };
+    appliquerSol, attributsInstances, installer, regler, suivre, lireSol, effacer, lune, eclairage, uDirection, uCouleur, uBrume, uZenith, uTeinte, uSang, contourSang, donnees: j };
   return api;
 }
 
@@ -176194,7 +176415,7 @@ async function poserPoi({ sol, lumiere: L, scene, points }) {
   }
   const decal = (o) => new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o });
   const matOmbre = decal({ color: 0x000000, fog: false }); matOmbre.name = 'ombre de contact des points d\'intérêt'; matOmbre.opacityNode = attribute('aVal', 'float').pow(1.4).mul(0.62).mul(M.voile).mul(smoothstep(45, 70, positionView.length()).oneMinus());
-  const cuits = !!L.donnees?.poi;      // « poi » dans lumiere.json : les objets fixes sont déjà dans la lumière calculée, leur ombre de contact ne compte pas deux fois
+  let cuits = !!L.donnees?.poi;      // « poi » dans lumiere.json : les objets fixes sont déjà dans la lumière calculée, leur ombre de contact ne compte pas deux fois
   const solCoffre = (e) => [[rect(0.85 * e, 0.5 * e), 1], [rect(1.12 * e, 0.72 * e), 0.95], [rect(1.3 * e, 0.9 * e), 0.45], [rect(1.6 * e, 1.2 * e), 0]];
   const rect = (x, z) => (a) => { const s = Math.abs(Math.sin(a)) / x, c = Math.abs(Math.cos(a)) / z; return (s ** 5 + c ** 5) ** -0.2; };
   function refaireOmbres() {
@@ -176290,6 +176511,21 @@ async function poserPoi({ sol, lumiere: L, scene, points }) {
     const oui = actif && allumes; groupe.visible = oui; sol.estrades = oui ? estrades : null; sol.obstaclesPoi = oui ? obstacles : null;
     if (decor) { if (oui && !retires.length) { retires = sousObjets(); decor.retirer(retires, true); } else if (!oui && !allumes && retires.length) { decor.retirer(retires, false); retires = []; } if (actif) sol.poserObstacles(decor.obstacles); }
   }
+  // Dans le jeu, les places sont tirées au sort (emplacements.js). liberer() : une seule fois, efface du sol l'ombre calculée des objets fixes, qui auront la leur
+  function liberer() {
+    if (!cuits) return; const D = L.direction, H = { grand_autel: [5.9, 2.6], autel: [2.2, 2.9], statue: [2.5, 0.5] };
+    L.effacer(liste.filter((p) => H[p.type]).map((p) => { const [r, h] = H[p.type], n = Math.ceil(h); return Array.from({ length: n + 1 }, (_, i) => ({ x: p.x - D.x / D.y * h * i / n, z: p.z - D.z / D.y * h * i / n, r: i ? r * 0.85 : r })); }));
+    // ce que l'objet cachait (des dalles) a été calculé dans le noir : retiré pour de bon
+    decor?.retirer(liste.filter((p) => H[p.type]).flatMap((p) => decor.autour(p.x, p.z, H[p.type][0] - 0.3).filter((s) => !/^(arbre|rocher)$/.test(s.m.fam)).map((s) => s.i)), true);
+    cuits = false; liste.forEach(porterOmbre);
+  }
+  // places = { id: { x, y, z, rot, normale, creux } }. À appeler avant jouer(), qui habille le sol et retire les petites plantes dessous
+  function deplacer(places) {
+    if (decor && retires.length) decor.retirer(retires, false); retires = [];
+    const l = liste.filter((p) => places[p.id]); for (const p of l) { Object.assign(p, places[p.id]); p.y0 = p.y; p.sol0 = sol.hauteurDuSol(p.x, p.z); orienter(p); }
+    for (const e of estrades) { const p = parId[e.id]; Object.assign(e, { x: p.x, z: p.z, angle: p.rot }); }
+    eclairerLieux(null, l); for (const p of l) if (p.type === 'grand_autel' || p.type === 'autel' || p.type === 'tom' && jeu) habillerSol(p);
+  }
   function suivreRelief(x0, x1, z0, z1) {      // sol retouché dans la page : l'objet garde sa hauteur au-dessus du sol
     let n = 0; for (const p of liste) { const r = p.rayon + 1.5; if (p.x + r < x0 || p.x - r > x1 || p.z + r < z0 || p.z - r > z1) continue; p.y = p.y0 + sol.hauteurDuSol(p.x, p.z) - p.sol0; p.g.position.y = p.y; habillerSol(p); n++; } if (n) { refaireOmbres(); S.lueursFixes.forEach((f, i) => { f.p[1] = de('coffre')[i].y + 0.85; }); S.refaireLot(); } return n;
   }
@@ -176307,7 +176543,7 @@ async function poserPoi({ sol, lumiere: L, scene, points }) {
     }
     // cercles de marche : autels, statues du tirage, poteau de Tom. Un coffre n'arrête que le héros (coffres.js)
     obstacles = liste.flatMap((p) => { const r = p.type === 'autel' ? 1.8 : p.type === 'statue' ? STATUES[p.statue].rayon : p.type === 'tom' ? 0.4 : 0; return r ? [{ poi: p.id, x: p.x, z: p.z, r }] : []; });
-    if (premiere) { if (decor) { const l = sousObjets(); decor.retirer(l, true); retires.push(...l.filter((i) => !retires.includes(i))); } } refaireOmbres(); brancher();
+    if (decor) { const l = sousObjets(); decor.retirer(l, true); retires.push(...l.filter((i) => !retires.includes(i))); } refaireOmbres(); brancher();
   }
   // Coffre fermé. c = { id (une des places) ou x, y, z, angle, normale ; niveau }. Rend son point, à garder pour cacherCoffre
   function montrerCoffre(c, echelle) {
@@ -176347,7 +176583,7 @@ async function poserPoi({ sol, lumiere: L, scene, points }) {
     const l = []; groupe.traverse((o) => { l.push([o, o.visible, o.frustumCulled, o.autoUpdate]); o.visible = true; o.frustumCulled = false; if (o.isLOD) o.autoUpdate = false; }); try { if (tom) tom.maj(temps, camera); await rendu.compileAsync(scene, camera); } finally { for (const [o, v, f, a] of l) { o.visible = v; o.frustumCulled = f; if (o.isLOD) o.autoUpdate = a; } }
   }
 
-  return { groupe, liste, parId, manques, regler, statues: S, matieres: M, get obstacles() { return obstacles; }, estrades, jouer, montrerCoffre, cacherCoffre, caisse, charger, maj, prechauffer, suivreRelief, retires: () => retires,
+  return { groupe, liste, parId, manques, regler, statues: S, matieres: M, get obstacles() { return obstacles; }, estrades, liberer, deplacer, jouer, montrerCoffre, cacherCoffre, caisse, charger, maj, prechauffer, suivreRelief, retires: () => retires,
     get allumes() { return allumes; }, allumer(oui = true) { allumes = oui; brancher(); }, activer(oui) { actif = oui; brancher(); },
     etat: () => ({ points: liste.length, vus: liste.filter((p) => p.vu).map((p) => p.id), retires: retires.length, manques }) };
 }
@@ -176477,6 +176713,8 @@ const { dansLaSalle, hauteurSalle, mursSalle } = __req("src/portails.js");
 const { SolForet } = __req("src/foret/sol.js");
 const { lumiereForet } = __req("src/lumieres.js");
 const { borner } = __req("src/utils.js");
+const { REGLAGES } = __req("src/reglages.js");
+const { Emplacements } = __req("src/emplacements.js");
 const { Foret, couperHeros, preparerHeros } = __req("src/foret/assemblage.js");
 
 const CASE = 1, NF = 240, MOITIE = 120;          // m : cases du champ de chemins
@@ -176559,6 +176797,7 @@ class CarteForet {
     for (const mo of Object.values(j.portails.modeles)) mo.groupe.removeFromParent();      // la forêt a ses propres portails
     dire('Chargement de la forêt : chemins…');
     this.construireFixe();
+    this.trouverEmplacements();
     this.poserObstacles();
     this.canvasTerrain = this.dessinerPlan();
     this.habillerHeros();
@@ -176794,7 +177033,7 @@ class CarteForet {
   // ------------------------------------------------------------------ chemins des ennemis
   // Terrain, décor et portails : ils ne changent pas, calculés une seule fois
   construireFixe() {
-    const L = this.limite, s = this.sol, estrades = s.estrades;
+    const L = this.limite, s = this.sol;
     const cercles = s.obstaclesPoi;
     s.obstaclesPoi = null; s.poserObstacles(this.decorForet.decor.obstacles);
     this.commeEnnemi(() => {
@@ -176807,10 +177046,21 @@ class CarteForet {
     for (let c = 0; c < NF * NF; c++) {
       const { x, z } = centre(c), bord = s.distanceBord(x, z);
       this.cout[c] = bord > 0 ? 1 : s.bloc[Math.floor((z + MOITIE) * 2) * 480 + Math.floor((x + MOITIE) * 2)] > 164 ? 4 : 2;
-      this.pourNaitre[c] = bord > 1 && !(estrades || []).some((a) => Math.hypot(x - a.x, z - a.z) < 6.5) ? 1 : 0;
+      this.pourNaitre[c] = bord > 1 ? 1 : 0;
     }
     s.fermer(false);
     s.obstaclesPoi = cercles;
+  }
+
+  // Places possibles des points d'intérêt (emplacements.js), cherchées sur une carte vide
+  trouverEmplacements() {
+    if (!REGLAGES.poi.hasard) return;
+    const s = this.sol, cercles = s.obstaclesPoi; s.obstaclesPoi = null;
+    this.poserObstacles();
+    this.reliees = this.normal.principal.reduce((n, v) => n + v, 0);      // cases où l'on circule quand rien n'est posé
+    this.emplacements = new Emplacements(this);
+    s.obstaclesPoi = cercles;
+    this.decorForet.poi.liberer();
   }
 
   // Ajoute les cercles de la partie, puis repère ce qui est relié au centre de la carte
@@ -176828,7 +177078,7 @@ class CarteForet {
       this.remplir(plan, 0, 0);
       plan.principal.set(plan.dist.map((d) => (d === LOIN ? 0 : 1)));
       plan.couloirs = [];
-      for (let c = 0; c < NF * NF; c++) if (plan.principal[c] && this.pourNaitre[c]) plan.couloirs.push(c);
+      for (let c = 0; c < NF * NF; c++) if (plan.principal[c] && this.pourNaitre[c]) { const { x, z } = centre(c); if (!this.sol.surEstrade(x, z, 1)) plan.couloirs.push(c); }
     }
   }
 
@@ -180271,6 +180521,13 @@ const etiquetteRarete = (id) => { const r = RARETES[CATALOGUE[id].rarete]; retur
 
 // Repères de la boussole : distance au centre de l'écran, en pixels
 const RAYON_BOUSSOLE = 130;
+// Flèche vers Tom, un autel ou le portail (portails.js, « guide ») : plus loin du centre que celle des coffres
+const RAYON_GUIDE = 190;
+const GUIDES = {
+  tom: { nom: 'Tom', couleur: '#7dff8a', dessin: '<path d="M11 1h2v22h-2z" fill="#8a5a30"/><circle cx="12" cy="7" r="4" fill="#ffd9b0"/><path d="M7 12h10v8H7z" fill="#4f9a5a"/><path d="M6 14h12M6 17.5h12" stroke="#f4e2b0" stroke-width="1.6"/>' },
+  autel: { nom: 'Autel', couleur: '#ff9a3a', dessin: '<path d="M3 20h18v3H3zM6 16h12v3H6z" fill="#8a8494"/><path d="M12 1l5 6.5-5 7-5-7z" fill="#ff8a1e" stroke="#fff3d0" stroke-width="1.3"/>' },
+  portail: { nom: 'Portail', couleur: '#b98aff', dessin: '<path d="M4 23V11a8 8 0 0 1 16 0v12z" fill="#77718a"/><path d="M7.5 23V11a4.5 4.5 0 0 1 9 0v12z" fill="#a060ff"/>' },
+};
 
 // Sac à dos : cases par ligne, et objets rangés du plus commun au plus rare
 const COLONNES_SAC = 3;
@@ -180483,17 +180740,36 @@ class Interface {
       $('boussole').appendChild(d);
       this.fleches.push(d);
     }
-    const av = j.cameraJeu.avant(), dr = j.cameraJeu.droite(), p = j.joueur;
     this.fleches.forEach((f) => {
       f.style.display = c ? '' : 'none';
       if (!c) return;
       if (f.niveau !== c.o.niveau) { f.niveau = c.o.niveau; f.style.setProperty('--rarete', RARETES[c.o.niveau].couleur); }   // couleur du coffre visé
-      const dx = c.o.x - p.x, dz = c.o.z - p.z;
-      const a = Math.atan2(dx * dr.x + dz * dr.z, dx * av.x + dz * av.z);     // 0 = devant, + = à droite
-      f.style.transform = `translate(${(Math.sin(a) * RAYON_BOUSSOLE).toFixed(1)}px, ${(-Math.cos(a) * RAYON_BOUSSOLE).toFixed(1)}px)`;
-      f.firstChild.style.transform = `rotate(${a.toFixed(3)}rad)`;
+      this.orienter(f, c.o.x, c.o.z, RAYON_BOUSSOLE);
       f.lastChild.textContent = `${Math.round(c.d)} m`;
     });
+  }
+
+  // Tourne une flèche autour du centre de l'écran, vers un point de la carte
+  orienter(f, x, z, rayon) {
+    const j = this.jeu, av = j.cameraJeu.avant(), dr = j.cameraJeu.droite(), dx = x - j.joueur.x, dz = z - j.joueur.z;
+    const a = Math.atan2(dx * dr.x + dz * dr.z, dx * av.x + dz * av.z);     // 0 = devant, + = à droite
+    f.style.transform = `translate(${(Math.sin(a) * rayon).toFixed(1)}px, ${(-Math.cos(a) * rayon).toFixed(1)}px)`;
+    f.firstChild.style.transform = `rotate(${a.toFixed(3)}rad)`;
+  }
+
+  // Flèche vers ce qui manque pour ouvrir le portail des chevaliers
+  majGuide() {
+    const g = this.jeu.portails.guide, f = $('guide'), visible = !!g && g.d > 5;
+    this.majClasse('guide', 'cache', !visible);
+    if (!visible) return;
+    const G = GUIDES[g.type];
+    if (f.type !== g.type) {
+      f.type = g.type;
+      f.style.setProperty('--rarete', G.couleur);
+      f.querySelector('svg').innerHTML = G.dessin;
+    }
+    this.orienter(f, g.x, g.z, RAYON_GUIDE);
+    this.majTexte('guide-texte', `${G.nom} ${Math.round(g.d)} m`);
   }
 
   // Potions emportées (touches 1 à 4)
@@ -180565,7 +180841,7 @@ class Interface {
     this.majClasse('compteur-mobs', 'rapide', horde > 0);
     const tom = j.portails.dansSalle ? null : j.tom.compteur;
     this.majClasse('tom', 'cache', !tom);
-    if (tom) { this.majTexte('tom', tom); this.majClasse('tom', 'danger', j.tom.etat !== 'attache' || j.tom.reste < 60); }
+    if (tom) { this.majTexte('tom', tom); this.majClasse('tom', 'danger', !j.tom.cle && (j.tom.etat !== 'attache' || j.tom.reste < 60)); }
     const boss = j.vagues.boss && !j.vagues.boss.mort ? j.vagues.boss : j.fantome.boss;
     this.majClasse('boss', 'cache', !boss);
     if (boss) {
@@ -180576,6 +180852,7 @@ class Interface {
     this.majEmplacements();
     this.majObjets();
     this.majBoussole();
+    this.majGuide();
     this.tMini -= dt;
     if (this.tMini <= 0) { this.tMini = 0.1; this.dessinerMiniCarte(); }
   }
@@ -180744,7 +181021,7 @@ class Interface {
     const q = $('btn-passer'), assez = passer && passer.or >= passer.prix;
     q.classList.toggle('cache', !passer);
     q.disabled = !assez;
-    const cout = passer && `${passer.prix} or et ${passer.niveaux} niveaux`;
+    const cout = passer && `${passer.prix ? `${passer.prix} or et ` : ''}${passer.niveaux} niveaux`;
     if (passer) q.textContent = assez ? `Passer (P) — ${cout}` : `Passer — ${cout} (tu as ${passer.or} or)`;
     let sur = false;      // deux appuis, pour ne pas tout perdre par accident
     this.passer = q.onclick = assez ? () => {
@@ -184530,32 +184807,6 @@ class EffetsCoffres {
 __e.EffetsCoffres = EffetsCoffres;
 
 };
-__defs["src/placement.js"] = function (__e) {
-// Outils de placement : espace libre autour d'un point d'intérêt et relief du sol.
-
-const TOURS = 12;
-
-// Espace libre entre un cercle (x, z, rayon) et le POI le plus proche
-function espaceLibre(carte, x, z, rayon, liste = carte.poi) {
-  let min = Infinity;
-  for (const p of liste) min = Math.min(min, Math.hypot(p.x - x, p.z - z) - p.rayon - rayon);
-  return min;
-}
-
-// Dénivelé du sol sous un disque : { ecart, moyenne }
-function relief(carte, x, z, rayon) {
-  let bas = carte.hauteur(x, z), haut = bas, somme = 0;
-  for (let k = 0; k < TOURS; k++) {
-    const a = (k / TOURS) * Math.PI * 2, h = carte.hauteur(x + Math.cos(a) * rayon, z + Math.sin(a) * rayon);
-    bas = Math.min(bas, h); haut = Math.max(haut, h); somme += h;
-  }
-  return { ecart: haut - bas, moyenne: somme / TOURS };
-}
-
-__e.espaceLibre = espaceLibre;
-__e.relief = relief;
-
-};
 __defs["src/coffres.js"] = function (__e) {
 // Coffres : la seule façon de trouver des objets sur la carte. Ils apparaissent à des
 // endroits tirés au hasard et s'ouvrent au contact. La rareté est tirée à la pose
@@ -184920,7 +185171,7 @@ __e.Coffres = Coffres;
 };
 __defs["src/tom.js"] = function (__e) {
 // Tom, attaché à un poteau quelque part sur chaque carte. Rester près de lui coupe ses
-// liens. Passé le délai (REGLAGES.tom), un brouillard l'enveloppe, il devient
+// liens, et il donne la clé du portail des chevaliers (portails.js). Passé le délai (REGLAGES.tom), un brouillard l'enveloppe, il devient
 // loup-garou, arrache ses cordes et poursuit le mage.
 // Modèles : donnees/tom3D.js, affichés par elites3D.js.
 const THREE = __req("vendor/three/three.webgpu.js");
@@ -184977,6 +185228,7 @@ class Tom {
     this.loup = null;
     this.annonces = new Set();
     this.etat = P ? 'attache' : 'absent';
+    this.cle = !P;                      // clé du portail des chevaliers (une carte sans Tom n'en demande pas)
     if (!P) return;
     const d = DEVANT * TAILLE, x = P.x + Math.sin(P.angle) * d, z = P.z + Math.cos(P.angle) * d;
     const fixe = { vx: 0, vz: 0, phase: 0, apparition: 1, flash: 0, brN: 0, cdAttaque: 0, etat: 'marche', angle: P.angle, taille: TAILLE };
@@ -185009,6 +185261,8 @@ class Tom {
   get compteur() {
     if (this.etat === 'attache') return `Tom : ${formaterTemps(Math.max(0, Math.ceil(this.reste)))}`;
     if (this.etat === 'brume' || this.etat === 'rage') return 'Tom se transforme !';
+    const po = this.jeu.portails;
+    if (this.cle && po.bossAttendu) return po.estAllume('boss') ? 'Portail des chevaliers ouvert !' : `Clé du portail : autels ${po.autels} / ${REGLAGES.portails.boss.autels}`;
     if (this.etat === 'libre' && this.loup && !this.loup.mort) return `Loup-garou : ${Math.max(1, Math.ceil((100 * this.loup.vie) / this.loup.vieMax))} %`;
     return null;
   }
@@ -185033,12 +185287,12 @@ class Tom {
   attendre(dt) {
     const j = this.jeu, p = j.joueur, C = REGLAGES.tom, reste = this.reste, d = Math.hypot(p.x - this.poteau.x, p.z - this.poteau.z);
     this.corps.peur = borner(1 - reste / 60, 0, 1);
-    if (j.temps > 4) this.annoncer('debut', `Tom est ligoté : ${Math.round(C.delai / 60)} minutes pour le délivrer !`);
+    if (j.temps > 4) this.annoncer('debut', `Tom a la clé du portail des chevaliers : ${Math.round(C.delai / 60)} minutes pour le délivrer !`);
     if (reste <= 60) this.annoncer('minute', 'Tom se sent mal… plus qu\'une minute !', true);
     const pres = d < C.rayon && !p.mort;
-    this.charge = borner(this.charge + (pres ? dt / C.duree : -dt / C.duree), 0, 1);
+    this.charge = borner(this.charge + (pres ? dt / C.duree : -C.perte * dt / C.duree), 0, 1);
     if (pres) this.texte = `Tu coupes les cordes de Tom… ${Math.ceil((1 - this.charge) * C.duree)} s`;
-    else if (d < C.distanceMessage) this.texte = 'Reste à côté de Tom pour le délivrer';
+    else if (d < C.distanceMessage) this.texte = this.charge > 0 ? 'Reviens près de Tom : ses cordes se resserrent !' : `Reste ${C.duree} s dans le cercle pour délivrer Tom et avoir la clé du portail`;
     this.jauge.visible = this.charge > 0;
     this.jauge.geometry.setDrawRange(0, Math.round(this.charge * 48) * 6);
     if (pres && Math.random() < dt * 30) j.effets.emettre(this.corps.x + (Math.random() - 0.5) * 0.9, this.corps.y + 0.9 + Math.random(), this.corps.z + (Math.random() - 0.5) * 0.9, (Math.random() - 0.5) * 2, 1, (Math.random() - 0.5) * 2, 0.4, 0.13, 'or', -4, 1);
@@ -185049,13 +185303,14 @@ class Tom {
       this.t = 0;
       this.charge = 0;
       this.fond.visible = this.jauge.visible = false;
-      this.annoncer('trop tard', 'Trop tard… Tom se transforme !', true);
+      this.annoncer('trop tard', 'Trop tard… Tom se transforme, et la clé du portail est perdue !', true);
     }
   }
 
   delivrer() {
     const j = this.jeu, c = this.corps;
     this.etat = 'delivre';
+    this.cle = true;
     this.t = 0;
     this.fond.visible = this.jauge.visible = false;
     this.rompreCordes('or');
@@ -185066,7 +185321,7 @@ class Tom {
     j.ramassables.lacherOr(c.x, c.z, REGLAGES.tom.or);
     j.coffres.deposer(this.poteau.x, this.poteau.z);
     j.score.objectif('tom');
-    j.ui.notifier('Tom est libre ! Il te laisse un coffre.');
+    j.ui.notifier('Tom est libre ! Il te donne la clé du portail des chevaliers, et un coffre.');
   }
 
   fuir(dt) {
@@ -187666,6 +187921,39 @@ const { EXTERNE } = __req("src/classement.js");
 
 const NOUVEAUTES = [
   {
+    id: '1.25', date: '2 janvier 2027', titre: 'Une forêt à redécouvrir',
+    lignes: [
+      'Tom, les autels, les statues et les coffres changent de place à chaque carte.',
+      'Les coffres cachés bougent aussi, toujours loin des chemins.',
+      'Seuls les deux grands portails ne bougent pas.',
+    ],
+  },
+  {
+    id: '1.24', date: '2 janvier 2027', titre: 'Le premier refus sans or',
+    lignes: [
+      'Le premier choix que tu passes ne coûte plus d\'or : seulement 5 niveaux.',
+      'Ensuite, c\'est 5 niveaux et 25 or, puis 50, 100, 200…',
+    ],
+  },
+  {
+    id: '1.23', date: '2 janvier 2027', titre: 'La clé de Tom',
+    lignes: [
+      'Le portail des chevaliers demande maintenant une clé, et c\'est Tom qui la garde.',
+      'Délivre-le avant 5 minutes en restant 30 secondes dans son cercle, plus grand qu\'avant. Si tu en sors, tu perds un peu de temps.',
+      'Avec la clé et trois gardiens d\'autel vaincus, dans l\'ordre que tu veux, le portail s\'ouvre.',
+      'S\'il se transforme, la clé est perdue pour l\'étape : le boss viendra à toi, et tu pourras retenter à la suivante.',
+      'Une nouvelle flèche te montre ce qui te manque : Tom, un autel, puis le portail.',
+    ],
+  },
+  {
+    id: '1.22', date: '2 janvier 2027', titre: 'Un Pétard à mèche longue',
+    lignes: [
+      'Le Pétard monte plus doucement : 25 % de chance d\'explosion au niveau 5, 60 % au niveau 20 et 75 % au niveau 40.',
+      'Après 75 %, chaque Pétard compte encore un tout petit peu. Il en faut 100 pour que tout explose à coup sûr !',
+      'Une fois à 100 %, il ne sort plus des coffres.',
+    ],
+  },
+  {
     id: '1.21', date: '2 janvier 2027', titre: 'La rune légendaire se mérite',
     lignes: [
       'Pour choisir ta rune légendaire, il faut maintenant vaincre 15 élites (au lieu de 5) et être au niveau 25.',
@@ -188497,7 +188785,8 @@ const ASTUCES = [
   'Quatre mages t\'attendent : clique sur ton portrait pour les découvrir.',
   'Chaque étape terminée donne une essence de runes, même en rejouant la même. Il en faut 5 pour un nouveau mage, et aussi aux rangs 10 et 20 de chaque équipement.',
   'Parle aux PNJ pour débloquer des récompenses et des quêtes !',
-  'Reste sur un autel noir et or pour éveiller son gardien : le tuer fait venir les boss 1 min 15 plus tôt. Trois autels allument le portail des chevaliers.',
+  'Reste sur un autel noir et or pour éveiller son gardien : le tuer fait venir les boss 1 min 15 plus tôt. Trois gardiens vaincus et la clé de Tom ouvrent le portail des chevaliers.',
+  `Tom garde la clé du portail des chevaliers : reste ${REGLAGES.tom.duree} secondes près de lui avant 5 minutes, sinon elle est perdue pour l\'étape.`,
   'Cherche les statues : l\'Archimage est courant, le Dragon est rarissime. Leur bonus dure toute l\'expédition.',
   'Glisse la souris pour tourner la caméra, clic droit pour la déplacer, molette pour zoomer.',
   'En partie, les touches 1, 2, 3 et 4 boivent tes potions.',
@@ -191762,7 +192051,7 @@ class Jeu {
   }
 
   // Or demandé pour refuser un choix : il grimpe à chaque refus de l'expédition
-  prixPasser() { const P = REGLAGES.monteeNiveau.passer; return Math.round(P.prix * P.hausse ** this.choixPasses); }
+  prixPasser() { const P = REGLAGES.monteeNiveau.passer, n = this.choixPasses - P.sansOr; return n < 0 ? 0 : Math.round(P.prix * P.hausse ** n); }
 
   ouvrirNiveau(relances = this.objets.nombre('dePipe')) {
     this.etat = 'niveau';
@@ -191781,7 +192070,7 @@ class Jeu {
       this.choixPasses++;
       this.niveau -= perte;
       this.niveauxPerdus += perte;
-      this.ui.notifier(`Choix refusé : -${prix} or et -${perte} niveaux`, true);
+      this.ui.notifier(`Choix refusé : ${prix ? `-${prix} or et ` : ''}-${perte} niveaux`, true);
       suite();
     };
     this.ui.ecranNiveau(choix, (i) => {
